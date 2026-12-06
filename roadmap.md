@@ -7,5 +7,5 @@
 - [ ] Verify imported-user email/password setup (blocked: users export and user interaction).
 - [ ] Publish and check cutover (blocked: publication decision and old site URL).
 
-- [ ] Assign real administrator (blocked: account email and account creation).
+- [x] Assign real administrator to the verified account designated by the user.
 - [ ] Verify retained WhatsApp/marketing settings (blocked: existing number/IDs; source automation was not implemented).
