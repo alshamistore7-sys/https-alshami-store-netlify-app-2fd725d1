@@ -1,0 +1,271 @@
+import { useState } from "react";
+import { Pencil, Plus, Trash2, Save, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useShop } from "@/store/context/ShopContext";
+import { categories } from "@/store/data/catalog";
+import type { Product } from "@/store/types";
+
+export function AdminProductsSection() {
+  const { products, upsertProduct, deleteProduct, price, showToast } = useShop();
+  const [draft, setDraft] = useState<Product | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState("");
+  const create = () =>
+    setDraft({
+      id: crypto.randomUUID(),
+      name: "",
+      brand: "دار العنبر",
+      category: "women-perfumes",
+      price: 0,
+      costPrice: 0,
+      stock: 99,
+      rating: 5,
+      reviewsCount: 0,
+      image: "",
+      images: [],
+      description: "",
+      notes: [],
+      size: "",
+      inStock: true,
+      variants: [],
+    });
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!draft) return;
+    setBusy(true);
+    const ok = await upsertProduct(draft);
+    setBusy(false);
+    showToast(ok ? "تم حفظ المنتج" : "تعذر حفظ المنتج");
+    if (ok) setDraft(null);
+  }
+  async function remove(id: string) {
+    if (!window.confirm("حذف هذا المنتج من المتجر؟")) return;
+    const ok = await deleteProduct(id);
+    showToast(ok ? "تم حذف المنتج" : "تعذر الحذف");
+  }
+  return (
+    <section>
+      <div className="mb-6 flex flex-wrap gap-3">
+        <Button variant="shop" size="unstyled" onClick={create}>
+          <Plus />
+          منتج جديد
+        </Button>
+        <input
+          aria-label="البحث في المنتجات"
+          className="input-shop max-w-sm"
+          placeholder="ابحث عن منتج..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+      {draft && (
+        <form className="admin-editor" onSubmit={save}>
+          <label>
+            اسم المنتج
+            <input
+              required
+              className="input-shop"
+              value={draft.name}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            />
+          </label>
+          <label>
+            العلامة التجارية
+            <input
+              className="input-shop"
+              value={draft.brand}
+              onChange={(e) => setDraft({ ...draft, brand: e.target.value })}
+            />
+          </label>
+          <label>
+            القسم
+            <select
+              className="input-shop"
+              value={draft.category}
+              onChange={(e) =>
+                setDraft({ ...draft, category: e.target.value as Product["category"] })
+              }
+            >
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            سعر البيع
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              required
+              className="input-shop"
+              value={draft.price}
+              onChange={(e) => setDraft({ ...draft, price: Number(e.target.value) })}
+            />
+          </label>
+          <label>
+            سعر الشراء
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              className="input-shop"
+              value={draft.costPrice ?? 0}
+              onChange={(e) => setDraft({ ...draft, costPrice: Number(e.target.value) })}
+            />
+          </label>
+          <label>
+            السعر قبل الخصم
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              className="input-shop"
+              value={draft.oldPrice ?? ""}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  oldPrice: e.target.value ? Number(e.target.value) : undefined,
+                })
+              }
+            />
+          </label>
+          <label>
+            الكمية
+            <input
+              type="number"
+              min="0"
+              required
+              className="input-shop"
+              value={draft.stock ?? 0}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  stock: Number(e.target.value),
+                  inStock: Number(e.target.value) > 0,
+                })
+              }
+            />
+          </label>
+          <label>
+            رمز المنتج
+            <input
+              className="input-shop"
+              value={draft.sku ?? ""}
+              onChange={(e) => setDraft({ ...draft, sku: e.target.value })}
+            />
+          </label>
+          <label>
+            الحجم
+            <input
+              className="input-shop"
+              value={draft.size}
+              onChange={(e) => setDraft({ ...draft, size: e.target.value })}
+            />
+          </label>
+          <label>
+            صور المنتج (رابط لكل سطر)
+            <textarea
+              className="input-shop"
+              dir="ltr"
+              value={draft.images.join("\n")}
+              onChange={(e) => {
+                const images = e.target.value.split("\n").filter(Boolean);
+                setDraft({ ...draft, images, image: images[0] ?? "" });
+              }}
+            />
+          </label>
+          <label>
+            الوصف
+            <textarea
+              className="input-shop"
+              value={draft.description}
+              onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+            />
+          </label>
+          <label>
+            المميزات (فاصلة بين كل ميزة)
+            <input
+              className="input-shop"
+              value={draft.notes.join("،")}
+              onChange={(e) => setDraft({ ...draft, notes: e.target.value.split("،") })}
+            />
+          </label>
+          <div className="flex flex-wrap gap-4">
+            <label>
+              <input
+                type="checkbox"
+                checked={draft.isNew ?? false}
+                onChange={(e) => setDraft({ ...draft, isNew: e.target.checked })}
+              />{" "}
+              جديد
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={draft.isBestSeller ?? false}
+                onChange={(e) => setDraft({ ...draft, isBestSeller: e.target.checked })}
+              />{" "}
+              الأكثر مبيعاً
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={draft.inStock}
+                onChange={(e) => setDraft({ ...draft, inStock: e.target.checked })}
+              />{" "}
+              متوفر
+            </label>
+          </div>
+          <div className="flex gap-3">
+            <Button variant="shop" size="unstyled" disabled={busy}>
+              <Save />
+              حفظ المنتج
+            </Button>
+            <Button variant="outline" type="button" onClick={() => setDraft(null)}>
+              <X />
+              إلغاء
+            </Button>
+          </div>
+        </form>
+      )}
+      <div className="divide-y border-y">
+        {products
+          .filter((p) => p.name.includes(search))
+          .map((p) => (
+            <div key={p.id} className="flex flex-wrap items-center gap-4 py-4">
+              {p.image && (
+                <img src={p.image} alt={p.name} className="h-16 w-16 rounded-lg object-cover" />
+              )}
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base">{p.name}</h3>
+                <p className="text-sm text-muted-foreground">
+                  {price(p.price)} · الكمية: {p.stock ?? 0}
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                title="تعديل"
+                aria-label={"تعديل " + p.name}
+                onClick={() => setDraft(p)}
+              >
+                <Pencil />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                title="حذف"
+                aria-label={"حذف " + p.name}
+                onClick={() => remove(p.id)}
+              >
+                <Trash2 />
+              </Button>
+            </div>
+          ))}
+      </div>
+    </section>
+  );
+}

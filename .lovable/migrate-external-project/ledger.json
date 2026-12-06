@@ -1,0 +1,103 @@
+{
+  "source": "code-archive",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "React 18 / Vite hash navigation",
+      "outcome": "migrate",
+      "status": "in_progress",
+      "next_action": "Convert to TanStack file routes"
+    },
+    {
+      "capability": "schema",
+      "source": "7 SQL tables",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Provision Cloud and recreate secure schema"
+    },
+    {
+      "capability": "records",
+      "source": "No record export; 12 catalog examples",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Request application table exports after preview"
+    },
+    {
+      "capability": "auth identities",
+      "source": "No users export",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Request original IDs and emails"
+    },
+    {
+      "capability": "authorization",
+      "source": "admin_roles; owner/staff",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Enforce server-controlled roles"
+    },
+    {
+      "capability": "uploaded file bytes",
+      "source": "No bundled uploads; Pexels URLs",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "Import referenced images through assets"
+    },
+    {
+      "capability": "external providers",
+      "source": "WhatsApp links; no live card provider",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "Inspect settings call sites and preserve links"
+    },
+    {
+      "capability": "public endpoints",
+      "source": "No source HTTP handlers",
+      "outcome": "none",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "callbacks",
+      "source": "Source auth callback only",
+      "outcome": "replace",
+      "status": "pending",
+      "next_action": "Cloud email verification and password setup"
+    },
+    {
+      "capability": "webhooks",
+      "source": "None detected",
+      "outcome": "none",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "schedules",
+      "source": "None detected",
+      "outcome": "none",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "secrets",
+      "source": "Source database URL and anon key only",
+      "outcome": "replace",
+      "status": "pending",
+      "next_action": "Use Cloud generated client"
+    },
+    {
+      "capability": "cutover",
+      "source": "No published URL provided",
+      "outcome": "pending",
+      "status": "pending",
+      "next_action": "Publish and confirm old links"
+    },
+    {
+      "capability": "verification",
+      "source": "No checks yet",
+      "outcome": "verify",
+      "status": "pending",
+      "next_action": "Browser routes, checkout persistence, authentication and isolation"
+    }
+  ]
+}

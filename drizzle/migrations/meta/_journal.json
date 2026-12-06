@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796588417988,
+      "tag": "0000_migrate_store",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796588442734,
+      "tag": "0001_secure_store_checkout",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,958 @@
+import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import {
+  LayoutDashboard,
+  Package,
+  ShoppingCart,
+  BarChart3,
+  Settings,
+  LogOut,
+  Bell,
+  Search,
+  Printer,
+  Save,
+  Coins,
+  MessageCircle,
+  Database,
+  Lock,
+  TrendingUp,
+  Users,
+} from "lucide-react";
+import { useShop } from "@/store/context/ShopContext";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  dbFetchOrders,
+  dbUpdateOrderStatus,
+  dbFetchSettings,
+  dbSaveSetting,
+  dbFetchCustomersCount,
+} from "@/store/lib/db";
+import type { DbOrderRecord } from "@/store/lib/db";
+import { productCostPrice } from "@/store/lib/currency";
+import { AdminProductsSection } from "./AdminProductsSection";
+import { AdminBackupSection } from "./AdminBackupSection";
+import { StatusBadge, statusLabel } from "./CustomerPages";
+import { Link } from "@/store/components/Link";
+
+export function AdminLoginPage({ onSuccess }: { onSuccess: () => void }) {
+  const { showToast, refreshAdmin } = useShop();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (!supabase) {
+      setError("قاعدة البيانات غير متاحة حالياً");
+      return;
+    }
+    setLoading(true);
+    const { data, error: authError } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    setLoading(false);
+
+    if (authError) {
+      setError("بيانات الدخول غير صحيحة");
+      return;
+    }
+    const { data: role } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", data.user?.id ?? "")
+      .maybeSingle();
+    if (!role) {
+      await supabase.auth.signOut();
+      setError("هذا الحساب لا يملك صلاحيات إدارية");
+      return;
+    }
+    await refreshAdmin();
+    showToast("تم تسجيل دخول الإدارة");
+    onSuccess();
+  };
+
+  return (
+    <div className="container-shop flex min-h-[70vh] items-center justify-center py-12">
+      <div className="card-shop w-full max-w-md p-8">
+        <div className="mb-8 text-center">
+          <span className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-ink-900 text-brand-400">
+            <Lock size={24} />
+          </span>
+          <h1 className="text-2xl font-bold">دخول الإدارة</h1>
+          <p className="mt-2 text-sm text-ink-700/80">هذه المنطقة مخصصة لفريق دار العنبر فقط</p>
+        </div>
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="البريد الإلكتروني الإداري"
+            className="input-shop"
+            dir="ltr"
+          />
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="كلمة المرور"
+            className="input-shop"
+            dir="ltr"
+          />
+          {error && (
+            <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm font-semibold text-destructive">
+              {error}
+            </p>
+          )}
+          <Button
+            variant="unstyled"
+            size="unstyled"
+            type="submit"
+            disabled={loading}
+            className="btn-gold w-full"
+          >
+            {loading ? "جارٍ التحقق..." : "دخول"}
+          </Button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+const NAV = [
+  { id: "dashboard", label: "لوحة المعلومات", icon: LayoutDashboard },
+  { id: "products", label: "المنتجات", icon: Package },
+  { id: "orders", label: "الطلبات", icon: ShoppingCart },
+  { id: "reports", label: "التقارير والأرباح", icon: BarChart3 },
+  { id: "marketing", label: "التسويق والإعلانات", icon: TrendingUp },
+  { id: "whatsapp", label: "إعدادات واتساب", icon: MessageCircle },
+  { id: "currencies", label: "العملات", icon: Coins },
+  { id: "backup", label: "النسخ والتصدير", icon: Database },
+  { id: "settings", label: "الإعدادات", icon: Settings },
+] as const;
+
+type NavId = (typeof NAV)[number]["id"];
+
+export function AdminDashboardPage() {
+  const { signOut, price, products } = useShop();
+  const [tab, setTab] = useState<NavId>("dashboard");
+  const [orders, setOrders] = useState<DbOrderRecord[]>([]);
+  const [customersCount, setCustomersCount] = useState(0);
+
+  const loadOrders = () => {
+    dbFetchOrders().then((list) => setOrders(list ?? []));
+  };
+
+  useEffect(() => {
+    loadOrders();
+    dbFetchCustomersCount().then(setCustomersCount);
+  }, []);
+
+  const activeOrders = orders.filter((o) => o.status !== "cancelled" && o.status !== "delivered");
+  const revenue = orders
+    .filter((o) => o.status !== "cancelled")
+    .reduce((s, o) => s + Number(o.total), 0);
+  const cost = orders
+    .filter((o) => o.status !== "cancelled")
+    .reduce((s, o) => s + Number(o.total_cost ?? 0), 0);
+  const profit = revenue - cost;
+  const outOfStock = products.filter((p) => !p.inStock).length;
+
+  return (
+    <div className="container-shop py-8 pb-24">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">لوحة التحكم الإدارية</h1>
+          <p className="text-ink-700/70">إدارة متجر دار العنبر — {orders.length} طلب</p>
+        </div>
+        <Button
+          variant="unstyled"
+          size="unstyled"
+          type="button"
+          onClick={signOut}
+          className="btn-outline !text-destructive hover:!border-destructive"
+        >
+          <LogOut size={16} />
+          خروج
+        </Button>
+      </div>
+
+      <nav className="no-scrollbar mb-8 flex gap-2 overflow-x-auto pb-1">
+        {NAV.map(({ id, label, icon: Icon }) => (
+          <Button
+            variant="unstyled"
+            size="unstyled"
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            className={`flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-all ${
+              tab === id
+                ? "bg-ink-900 text-brand-300 shadow-card"
+                : "bg-card text-ink-700 hover:bg-muted"
+            }`}
+          >
+            <Icon size={16} />
+            {label}
+          </Button>
+        ))}
+      </nav>
+
+      {tab === "dashboard" && (
+        <DashboardSection
+          orders={orders}
+          revenue={revenue}
+          cost={cost}
+          profit={profit}
+          customersCount={customersCount}
+          outOfStock={outOfStock}
+          activeOrdersCount={activeOrders.length}
+          totalProducts={products.length}
+        />
+      )}
+      {tab === "products" && <AdminProductsSection />}
+      {tab === "orders" && <AdminOrdersSection orders={orders} onRefresh={loadOrders} />}
+      {tab === "reports" && (
+        <ReportsSection
+          orders={orders}
+          revenue={revenue}
+          cost={cost}
+          profit={profit}
+          products={products}
+        />
+      )}
+      {tab === "marketing" && <MarketingSection />}
+      {tab === "whatsapp" && <WhatsAppSection />}
+      {tab === "currencies" && <CurrenciesSection />}
+      {tab === "backup" && <AdminBackupSection />}
+      {tab === "settings" && <SettingsSection price={price} />}
+    </div>
+  );
+}
+
+function StatCard({
+  icon,
+  label,
+  value,
+  accent,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  accent?: boolean;
+}) {
+  return (
+    <div
+      className={`card-shop flex items-center gap-4 p-5 ${accent ? "border-brand-300 bg-brand-50" : ""}`}
+    >
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-100 text-brand-700">
+        {icon}
+      </span>
+      <div>
+        <div className="text-xs font-semibold text-ink-700/70">{label}</div>
+        <div className="text-xl font-extrabold text-ink-900">{value}</div>
+      </div>
+    </div>
+  );
+}
+
+function DashboardSection({
+  orders,
+  revenue,
+  cost,
+  profit,
+  customersCount,
+  outOfStock,
+  activeOrdersCount,
+  totalProducts,
+}: {
+  orders: DbOrderRecord[];
+  revenue: number;
+  cost: number;
+  profit: number;
+  customersCount: number;
+  outOfStock: number;
+  activeOrdersCount: number;
+  totalProducts: number;
+}) {
+  const { price } = useShop();
+
+  // مبيعات آخر 7 أيام للرسم البياني
+  const last7 = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    const key = d.toISOString().slice(0, 10);
+    const dayTotal = orders
+      .filter((o) => o.created_at.slice(0, 10) === key && o.status !== "cancelled")
+      .reduce((s, o) => s + Number(o.total), 0);
+    return { key, label: d.toLocaleDateString("ar", { weekday: "short" }), total: dayTotal };
+  });
+  const maxDay = Math.max(...last7.map((d) => d.total), 1);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          icon={<TrendingUp size={22} />}
+          label="إجمالي المبيعات"
+          value={price(revenue)}
+          accent
+        />
+        <StatCard
+          icon={<ShoppingCart size={22} />}
+          label="عدد الطلبات"
+          value={String(orders.length)}
+        />
+        <StatCard icon={<Bell size={22} />} label="طلبات نشطة" value={String(activeOrdersCount)} />
+        <StatCard icon={<Users size={22} />} label="عدد العملاء" value={String(customersCount)} />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          icon={<Package size={22} />}
+          label="المنتجات المتوفرة"
+          value={String(totalProducts - outOfStock)}
+        />
+        <StatCard
+          icon={<Package size={22} />}
+          label="المنتجات النافدة"
+          value={String(outOfStock)}
+        />
+        <StatCard icon={<BarChart3 size={22} />} label="تكلفة المبيعات" value={price(cost)} />
+        <StatCard
+          icon={<TrendingUp size={22} />}
+          label="صافي الأرباح"
+          value={price(profit)}
+          accent
+        />
+      </div>
+
+      <div className="card-shop p-6">
+        <h3 className="mb-6 font-bold">المبيعات — آخر 7 أيام</h3>
+        <div className="flex h-48 items-end gap-3">
+          {last7.map((d) => (
+            <div key={d.key} className="flex flex-1 flex-col items-center gap-2">
+              <span className="text-[10px] font-bold text-ink-700/60">
+                {d.total > 0 ? price(d.total).split(" ")[0] : ""}
+              </span>
+              <div
+                className="w-full rounded-t-xl bg-gradient-to-t from-brand-600 to-brand-400 transition-all duration-500"
+                style={{ height: `${Math.max(6, (d.total / maxDay) * 130)}px` }}
+              />
+              <span className="text-[11px] font-semibold text-ink-700/70">{d.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card-shop p-6">
+        <h3 className="mb-4 font-bold">أحدث الطلبات</h3>
+        <div className="flex flex-col gap-2">
+          {orders.slice(0, 5).map((o) => (
+            <div
+              key={o.id}
+              className="flex items-center justify-between rounded-xl bg-muted/60 px-4 py-3 text-sm"
+            >
+              <span className="font-bold">#{o.order_number}</span>
+              <span>{o.customer_name}</span>
+              <span className="font-bold text-brand-700">{price(Number(o.total))}</span>
+              <StatusBadge status={o.status} />
+            </div>
+          ))}
+          {orders.length === 0 && <p className="text-sm text-ink-700/70">لا توجد طلبات بعد.</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AdminOrdersSection({
+  orders,
+  onRefresh,
+}: {
+  orders: DbOrderRecord[];
+  onRefresh: () => void;
+}) {
+  const { price, showToast } = useShop();
+  const [search, setSearch] = useState("");
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const filtered = orders.filter(
+    (o) =>
+      !search.trim() ||
+      o.order_number.toLowerCase().includes(search.toLowerCase()) ||
+      o.customer_name.includes(search.trim()),
+  );
+
+  const changeStatus = async (o: DbOrderRecord, status: string) => {
+    const ok = await dbUpdateOrderStatus(o.id, status);
+    showToast(ok ? `تم تحديث الطلب إلى: ${statusLabel(status)}` : "تعذر التحديث في قاعدة البيانات");
+    onRefresh();
+  };
+
+  const printInvoice = (o: DbOrderRecord) => {
+    const win = window.open("", "_blank", "width=800,height=900");
+    if (!win) return;
+    const safe = (s: string) =>
+      s.replace(
+        /[&<>"']/g,
+        (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c,
+      );
+    const items = o.order_items
+      .map(
+        (i) =>
+          `<tr><td>${safe(i.product_name)}${i.variant_label ? ` — ${safe(i.variant_label)}` : ""}</td><td>${i.quantity}</td><td>${Number(i.unit_price).toFixed(2)} ${o.currency}</td><td>${(Number(i.unit_price) * i.quantity).toFixed(2)} ${o.currency}</td></tr>`,
+      )
+      .join("");
+    win.document
+      .write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>فاتورة ${safe(o.order_number)}</title>
+      <style>body{font-family:sans-serif;padding:32px}h1{color:#87541f}table{width:100%;border-collapse:collapse;margin-top:16px}td,th{border:1px solid #ddd;padding:8px;text-align:right}th{background:#f5ebcd}</style></head><body>
+      <h1>دار العنبر — فاتورة ضريبية مبسطة</h1>
+      <p>رقم الطلب: <b>#${safe(o.order_number)}</b> | التاريخ: ${new Date(o.created_at).toLocaleDateString("ar")}<br/>
+      العميل: ${safe(o.customer_name)} | الهاتف: ${safe(o.customer_phone)}<br/>العنوان: ${safe(o.city)} — ${safe(o.address)}</p>
+      <table><thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr></thead><tbody>${items}</tbody></table>
+      <p style="margin-top:16px;font-size:18px"><b>الإجمالي: ${Number(o.total).toFixed(2)} ${o.currency}</b> (يشمل توصيل: ${Number(o.shipping).toFixed(2)})</p>
+      </body></html>`);
+    win.document.close();
+    win.print();
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-3">
+        <div className="relative flex-1 max-w-sm">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="ابحث برقم الطلب أو اسم العميل..."
+            className="input-shop !rounded-full pr-10"
+          />
+          <Search
+            size={16}
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-700/50"
+          />
+        </div>
+        <Button
+          variant="unstyled"
+          size="unstyled"
+          type="button"
+          onClick={onRefresh}
+          className="btn-outline !py-2 text-xs"
+        >
+          تحديث
+        </Button>
+      </div>
+
+      {filtered.length === 0 && (
+        <p className="card-shop p-8 text-center text-ink-700/70">لا توجد طلبات مطابقة.</p>
+      )}
+
+      {filtered.map((o) => (
+        <div key={o.id} className="card-shop overflow-hidden">
+          <Button
+            variant="unstyled"
+            size="unstyled"
+            type="button"
+            onClick={() => setExpanded(expanded === o.id ? null : o.id)}
+            className="flex w-full flex-wrap items-center justify-between gap-3 p-5 text-right hover:bg-muted/50"
+          >
+            <div className="flex flex-col gap-1">
+              <span className="font-extrabold text-brand-700">#{o.order_number}</span>
+              <span className="text-sm text-ink-700/70">
+                {o.customer_name} · {o.customer_phone}
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="font-extrabold">{price(Number(o.total))}</span>
+              <StatusBadge status={o.status} />
+              <span className="text-xs text-ink-700/50">
+                {new Date(o.created_at).toLocaleDateString("ar")}
+              </span>
+            </div>
+          </Button>
+
+          {expanded === o.id && (
+            <div className="border-t border-ink-100 bg-muted/30 p-5">
+              <div className="mb-4 grid gap-2 text-sm sm:grid-cols-2">
+                <div>
+                  <span className="text-ink-700/70">المدينة:</span> {o.city}
+                </div>
+                <div>
+                  <span className="text-ink-700/70">العنوان:</span> {o.address}
+                </div>
+                {o.notes && (
+                  <div className="sm:col-span-2">
+                    <span className="text-ink-700/70">ملاحظات:</span> {o.notes}
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-col gap-2">
+                {o.order_items?.map((i, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between rounded-xl bg-card px-4 py-2.5 text-sm"
+                  >
+                    <span className="font-semibold">{i.product_name}</span>
+                    <span className="text-ink-700/70">{i.variant_label ?? "—"}</span>
+                    <span>×{i.quantity}</span>
+                    <span className="font-bold text-brand-700">
+                      {price(Number(i.unit_price) * i.quantity)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                {["confirmed", "preparing", "shipped", "delivered", "cancelled"].map((s) => (
+                  <Button
+                    variant="unstyled"
+                    size="unstyled"
+                    key={s}
+                    type="button"
+                    onClick={() => changeStatus(o, s)}
+                    disabled={o.status === s}
+                    className={`rounded-full px-4 py-2 text-xs font-bold transition-all ${
+                      o.status === s
+                        ? "bg-ink-900 text-brand-300"
+                        : "bg-card text-ink-700 hover:bg-brand-100"
+                    }`}
+                  >
+                    {statusLabel(s)}
+                  </Button>
+                ))}
+                <Button
+                  variant="unstyled"
+                  size="unstyled"
+                  type="button"
+                  onClick={() => printInvoice(o)}
+                  className="btn-gold !px-4 !py-2 text-xs"
+                >
+                  <Printer size={14} />
+                  طباعة الفاتورة
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ReportsSection({
+  orders,
+  revenue,
+  cost,
+  profit,
+  products,
+}: {
+  orders: DbOrderRecord[];
+  revenue: number;
+  cost: number;
+  profit: number;
+  products: import("@/store/types").Product[];
+}) {
+  const { price } = useShop();
+
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
+  const month = now.toISOString().slice(0, 7);
+  const year = now.getFullYear();
+
+  const revOn = (predicate: (o: DbOrderRecord) => boolean) =>
+    orders
+      .filter((o) => o.status !== "cancelled" && predicate(o))
+      .reduce((s, o) => s + Number(o.total), 0);
+  const costOn = (predicate: (o: DbOrderRecord) => boolean) =>
+    orders
+      .filter((o) => o.status !== "cancelled" && predicate(o))
+      .reduce((s, o) => s + Number(o.total_cost ?? 0), 0);
+
+  const profitByProduct = new Map<string, number>();
+  orders
+    .filter((o) => o.status !== "cancelled")
+    .forEach((o) =>
+      o.order_items?.forEach((i) => {
+        const p = Number(i.unit_price) - Number(i.unit_cost);
+        profitByProduct.set(
+          i.product_name,
+          (profitByProduct.get(i.product_name) ?? 0) + p * i.quantity,
+        );
+      }),
+    );
+  const topProfit = [...profitByProduct.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          icon={<TrendingUp size={22} />}
+          label="مبيعات اليوم"
+          value={price(revOn((o) => o.created_at.slice(0, 10) === today))}
+        />
+        <StatCard
+          icon={<TrendingUp size={22} />}
+          label="مبيعات الشهر"
+          value={price(revOn((o) => o.created_at.slice(0, 7) === month))}
+        />
+        <StatCard
+          icon={<TrendingUp size={22} />}
+          label="مبيعات السنة"
+          value={price(revOn((o) => new Date(o.created_at).getFullYear() === year))}
+        />
+        <StatCard
+          icon={<BarChart3 size={22} />}
+          label="صافي الأرباح"
+          value={price(profit)}
+          accent
+        />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="card-shop p-6">
+          <h3 className="mb-4 font-bold">ملخص الأرباح</h3>
+          <div className="flex flex-col gap-3 text-sm">
+            <div className="flex justify-between">
+              <span>إجمالي المبيعات</span>
+              <span className="font-bold">{price(revenue)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>تكلفة المنتجات المباعة</span>
+              <span className="font-bold text-destructive">({price(cost)})</span>
+            </div>
+            <div className="flex justify-between border-t border-dashed border-ink-100 pt-3 text-base">
+              <span className="font-bold">إجمالي الأرباح</span>
+              <span className="font-extrabold text-brand-700">{price(profit)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>المصروفات (تسجيل يدوي)</span>
+              <span className="font-bold">—</span>
+            </div>
+            <div className="flex justify-between">
+              <span>صافي الأرباح بعد المصروفات</span>
+              <span className="font-extrabold">{price(profit)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="card-shop p-6">
+          <h3 className="mb-4 font-bold">المنتجات الأكثر ربحاً</h3>
+          {topProfit.length === 0 ? (
+            <p className="text-sm text-ink-700/70">لا توجد بيانات بعد.</p>
+          ) : (
+            <div className="flex flex-col gap-2 text-sm">
+              {topProfit.map(([name, p]) => (
+                <div key={name} className="flex justify-between rounded-xl bg-muted/60 px-4 py-2.5">
+                  <span className="font-semibold">{name}</span>
+                  <span className="font-bold text-brand-700">{price(p)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="card-shop p-6">
+        <h3 className="mb-4 font-bold">تقرير المخزون</h3>
+        <div className="flex flex-col gap-2 text-sm">
+          {products.slice(0, 10).map((p) => (
+            <div key={p.id} className="flex justify-between rounded-xl bg-muted/60 px-4 py-2.5">
+              <span className="font-semibold">{p.name}</span>
+              <span className={p.inStock ? "font-bold text-success" : "font-bold text-destructive"}>
+                {p.inStock ? "متوفر" : "نافد"}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MarketingSection() {
+  const { showToast } = useShop();
+  const [settings, setSettings] = useState<Record<string, unknown>>({});
+  const [pixelId, setPixelId] = useState("");
+  const [gaId, setGaId] = useState("");
+
+  useEffect(() => {
+    dbFetchSettings().then((s) => {
+      setSettings(s);
+      const px = s["marketing"] as { pixelId?: string; gaId?: string } | undefined;
+      setPixelId(px?.pixelId ?? "");
+      setGaId(px?.gaId ?? "");
+    });
+  }, []);
+
+  const save = async () => {
+    const ok = await dbSaveSetting("marketing", { pixelId, gaId });
+    showToast(ok ? "تم حفظ إعدادات التسويق" : "تعذر الحفظ");
+  };
+
+  return (
+    <div className="card-shop mx-auto flex max-w-xl flex-col gap-5 p-6">
+      <h3 className="text-xl font-bold">التسويق والإعلانات</h3>
+      <p className="text-sm text-ink-700/70">
+        أدخل معرفات التتبع لتشغيل القياس. تُحفظ في قاعدة البيانات ولا تُعرض للعملاء.
+      </p>
+      <label className="flex flex-col gap-2 text-sm font-semibold">
+        Meta Pixel ID
+        <input
+          type="text"
+          value={pixelId}
+          onChange={(e) => setPixelId(e.target.value)}
+          className="input-shop"
+          dir="ltr"
+          placeholder="1234567890"
+        />
+      </label>
+      <label className="flex flex-col gap-2 text-sm font-semibold">
+        Google Analytics (GA4) ID
+        <input
+          type="text"
+          value={gaId}
+          onChange={(e) => setGaId(e.target.value)}
+          className="input-shop"
+          dir="ltr"
+          placeholder="G-XXXXXXX"
+        />
+      </label>
+      <div className="rounded-2xl bg-muted/60 p-4 text-xs leading-relaxed text-ink-700/80">
+        الأحداث المتتبعة تلقائياً: مشاهدة المنتج (ViewContent)، إضافة للسلة (AddToCart)، بدء الإتمام
+        (InitiateCheckout)، شراء ناجح (Purchase) — بمجرد إدخال Pixel ID صحيح.
+      </div>
+      <Button variant="unstyled" size="unstyled" type="button" onClick={save} className="btn-gold">
+        <Save size={16} />
+        حفظ الإعدادات
+      </Button>
+      {Boolean(settings["marketing"]) && (
+        <p className="text-center text-xs text-success">الإعدادات محفوظة مسبقاً</p>
+      )}
+    </div>
+  );
+}
+
+function WhatsAppSection() {
+  const { showToast } = useShop();
+  const [phone, setPhone] = useState("");
+  const [phoneId, setPhoneId] = useState("");
+  const [wabaId, setWabaId] = useState("");
+  const [tokenSet, setTokenSet] = useState(false);
+  const [enabled, setEnabled] = useState(true);
+  const [invoicesEnabled, setInvoicesEnabled] = useState(true);
+
+  useEffect(() => {
+    dbFetchSettings().then((s) => {
+      const wa = s["whatsapp"] as
+        | {
+            phone?: string;
+            phoneId?: string;
+            wabaId?: string;
+            tokenSet?: boolean;
+            enabled?: boolean;
+            invoicesEnabled?: boolean;
+          }
+        | undefined;
+      if (wa) {
+        setPhone(wa.phone ?? "");
+        setPhoneId(wa.phoneId ?? "");
+        setWabaId(wa.wabaId ?? "");
+        setTokenSet(Boolean(wa.tokenSet));
+        setEnabled(wa.enabled ?? true);
+        setInvoicesEnabled(wa.invoicesEnabled ?? true);
+      }
+    });
+  }, []);
+
+  const save = async () => {
+    const ok = await dbSaveSetting("whatsapp", {
+      phone,
+      phoneId,
+      wabaId,
+      tokenSet,
+      enabled,
+      invoicesEnabled,
+    });
+    showToast(ok ? "تم حفظ إعدادات واتساب" : "تعذر الحفظ");
+  };
+
+  const testLink = phone
+    ? `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent("رسالة تجريبية من متجر دار العنبر")}`
+    : null;
+
+  return (
+    <div className="card-shop mx-auto flex max-w-xl flex-col gap-5 p-6">
+      <h3 className="flex items-center gap-2 text-xl font-bold">
+        <MessageCircle size={20} className="text-success" />
+        إعدادات واتساب
+      </h3>
+      <label className="flex flex-col gap-2 text-sm font-semibold">
+        رقم واتساب المتجر
+        <input
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          className="input-shop"
+          dir="ltr"
+          placeholder="9665xxxxxxxx"
+        />
+      </label>
+      <label className="flex flex-col gap-2 text-sm font-semibold">
+        WhatsApp Phone Number ID
+        <input
+          type="text"
+          value={phoneId}
+          onChange={(e) => setPhoneId(e.target.value)}
+          className="input-shop"
+          dir="ltr"
+        />
+      </label>
+      <label className="flex flex-col gap-2 text-sm font-semibold">
+        WhatsApp Business Account ID
+        <input
+          type="text"
+          value={wabaId}
+          onChange={(e) => setWabaId(e.target.value)}
+          className="input-shop"
+          dir="ltr"
+        />
+      </label>
+      <label className="flex flex-col gap-2 text-sm font-semibold">
+        Access Token
+        <div className="flex items-center gap-2 rounded-2xl border border-ink-100 bg-card px-4 py-3 text-sm">
+          <Lock size={14} className="text-brand-600" />
+          {tokenSet
+            ? "المفتاح محفوظ بأمان على الخادم"
+            : "لم يُضف بعد — يُحفظ عبر متغيرات بيئة الخادم (WHATSAPP_TOKEN)"}
+        </div>
+      </label>
+      <label className="flex items-center justify-between rounded-2xl bg-muted/60 p-4 text-sm font-bold">
+        إشعارات الطلبات الجديدة
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(e) => setEnabled(e.target.checked)}
+          className="h-5 w-5 accent-brand-500"
+        />
+      </label>
+      <label className="flex items-center justify-between rounded-2xl bg-muted/60 p-4 text-sm font-bold">
+        إرسال الفواتير للعملاء عبر واتساب
+        <input
+          type="checkbox"
+          checked={invoicesEnabled}
+          onChange={(e) => setInvoicesEnabled(e.target.checked)}
+          className="h-5 w-5 accent-brand-500"
+        />
+      </label>
+      {testLink && (
+        <a href={testLink} target="_blank" rel="noreferrer" className="btn-outline text-xs">
+          اختبار الاتصال عبر واتساب (يتطلب ضغطاً منك)
+        </a>
+      )}
+      <Button variant="unstyled" size="unstyled" type="button" onClick={save} className="btn-gold">
+        <Save size={16} />
+        حفظ الإعدادات
+      </Button>
+      <p className="text-sm text-muted-foreground">
+        الإرسال التلقائي غير مفعّل؛ رابط المحادثة متاح.
+      </p>
+    </div>
+  );
+}
+
+function CurrenciesSection() {
+  const { currency, setCurrency, customRates, setCustomRates, showToast } = useShop();
+  const [rates, setRates] = useState<Record<string, string>>(
+    Object.fromEntries(Object.entries(customRates).map(([k, v]) => [k, String(v)])),
+  );
+
+  const save = async () => {
+    const parsed = Object.fromEntries(
+      Object.entries(rates)
+        .map(([k, v]) => [k, Number(v)])
+        .filter(([, v]) => !Number.isNaN(v) && Number(v) > 0),
+    );
+    const ok = await dbSaveSetting("rates", parsed);
+    if (ok) setCustomRates(parsed);
+    showToast(ok ? "تم حفظ أسعار الصرف" : "تعذر الحفظ");
+  };
+
+  return (
+    <div className="card-shop mx-auto flex max-w-xl flex-col gap-5 p-6">
+      <h3 className="flex items-center gap-2 text-xl font-bold">
+        <Coins size={20} className="text-brand-600" />
+        العملات وأسعار الصرف
+      </h3>
+      <label className="flex flex-col gap-2 text-sm font-semibold">
+        العملة الأساسية للمتجر
+        <select
+          value={currency}
+          onChange={(e) => setCurrency(e.target.value as typeof currency)}
+          className="input-shop"
+        >
+          <option value="SAR">ريال سعودي (SAR)</option>
+          <option value="YER">ريال يمني (YER)</option>
+          <option value="USD">دولار أمريكي (USD)</option>
+          <option value="AED">درهم إماراتي (AED)</option>
+        </select>
+      </label>
+      <div className="flex flex-col gap-3">
+        <span className="text-sm font-semibold">أسعار الصرف (لكل 1 ريال سعودي)</span>
+        {["YER", "USD", "AED"].map((code) => (
+          <label
+            key={code}
+            className="flex items-center justify-between gap-4 rounded-2xl bg-muted/60 p-4 text-sm font-bold"
+          >
+            {code}
+            <input
+              type="number"
+              step="0.001"
+              min={0}
+              value={rates[code] ?? ""}
+              onChange={(e) => setRates({ ...rates, [code]: e.target.value })}
+              className="input-shop !w-28 !py-2"
+              dir="ltr"
+              placeholder="افتراضي"
+            />
+          </label>
+        ))}
+      </div>
+      <Button variant="unstyled" size="unstyled" type="button" onClick={save} className="btn-gold">
+        <Save size={16} />
+        حفظ الأسعار
+      </Button>
+      <p className="text-xs text-ink-700/60">
+        تُسجَّل العملة وسعر الصرف مع كل طلب — الطلبات القديمة لا تتأثر بالتحديثات.
+      </p>
+    </div>
+  );
+}
+
+function SettingsSection({ price }: { price: (n: number) => string }) {
+  const { dbReady } = useShop();
+  return (
+    <div className="card-shop mx-auto flex max-w-xl flex-col gap-4 p-6 text-sm">
+      <h3 className="text-xl font-bold">حالة النظام</h3>
+      <div className="flex items-center justify-between rounded-2xl bg-muted/60 p-4">
+        <span className="font-bold">قاعدة البيانات</span>
+        <span className={dbReady ? "font-bold text-success" : "font-bold text-brand-700"}>
+          {dbReady ? "متصلة — البيانات تُحفظ فعلياً" : "غير متصلة — عرض محلي تجريبي"}
+        </span>
+      </div>
+      <div className="flex items-center justify-between rounded-2xl bg-muted/60 p-4">
+        <span className="font-bold">مفاتيح الخدمات الخارجية</span>
+        <span className="font-bold text-success">محمية على الخادم</span>
+      </div>
+      <div className="flex items-center justify-between rounded-2xl bg-muted/60 p-4">
+        <span className="font-bold">عرض الأسعار الحالي</span>
+        <span className="font-bold text-brand-700">{price(100)}</span>
+      </div>
+      <p className="text-xs leading-relaxed text-ink-700/60">
+        الدفع الإلكتروني غير مفعّل في النسخة المرفقة. عند تفعيله لاحقاً ستحتاج ربط بوابة دفع (مثل
+        Stripe أو مدى) — يمكن إعداده دون تغيير البنية.
+      </p>
+    </div>
+  );
+}

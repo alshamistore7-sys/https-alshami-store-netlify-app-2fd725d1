@@ -1,0 +1,183 @@
+import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { CartItem, Product, User } from "@/store/types";
+import { productQuery, dbUpsertProduct, dbDeleteProduct, dbFetchSettings } from "@/store/lib/db";
+import { effectivePrice } from "@/store/lib/variants";
+import { formatPriceIn, type CurrencyCode } from "@/store/lib/currency";
+
+function useShopState() {
+  const { data: products } = useSuspenseQuery(productQuery);
+  const client = useQueryClient();
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [currency, setCurrency] = useState<CurrencyCode>("SAR");
+  const [customRates, setCustomRates] = useState<Record<string, number>>({});
+  const [toast, setToast] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const refreshAdmin = useCallback(async () => {
+    const {
+      data: { user: authUser },
+    } = await supabase.auth.getUser();
+    if (!authUser) {
+      setIsAdmin(false);
+      return;
+    }
+    const { data } = await supabase.rpc("is_admin");
+    setIsAdmin(data === true);
+  }, []);
+  useEffect(() => {
+    try {
+      setCart(JSON.parse(localStorage.getItem("amber-cart") ?? "[]"));
+      setFavorites(JSON.parse(localStorage.getItem("amber-favorites") ?? "[]"));
+      const saved = localStorage.getItem("amber-currency");
+      if (saved) setCurrency(JSON.parse(saved));
+    } catch {
+      /* damaged guest storage is ignored */
+    }
+    setHydrated(true);
+    void dbFetchSettings().then((s) => {
+      if (s["rates"]) setCustomRates(s["rates"] as Record<string, number>);
+    });
+    const apply = (u: import("@supabase/supabase-js").User | null) => {
+      setUser(
+        u?.email_confirmed_at
+          ? {
+              id: u.id,
+              email: u.email ?? "",
+              name: String(
+                u.user_metadata["full_name"] ??
+                  u.user_metadata["name"] ??
+                  u.email?.split("@")[0] ??
+                  "عميل",
+              ),
+              avatarUrl: u.user_metadata["avatar_url"] as string | undefined,
+            }
+          : null,
+      );
+      setAuthReady(true);
+      setIsAdmin(false);
+      if (u?.email_confirmed_at) {
+        setTimeout(() => {
+          void refreshAdmin();
+          void supabase.rpc("link_imported_identity");
+        }, 0);
+      }
+    };
+    void supabase.auth.getSession().then(({ data }) => apply(data.session?.user ?? null));
+    const { data } = supabase.auth.onAuthStateChange((_event, session) =>
+      apply(session?.user ?? null),
+    );
+    return () => data.subscription.unsubscribe();
+  }, [refreshAdmin]);
+  useEffect(() => {
+    if (hydrated) {
+      localStorage.setItem("amber-cart", JSON.stringify(cart));
+      localStorage.setItem("amber-favorites", JSON.stringify(favorites));
+      localStorage.setItem("amber-currency", JSON.stringify(currency));
+    }
+  }, [cart, favorites, currency, hydrated]);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  const addToCart = (productId: string, quantity = 1, variantId?: string) => {
+    const product = products.find((p) => p.id === productId);
+    if (!product?.inStock) return;
+    setCart((prev) => {
+      const found = prev.find((i) => i.productId === productId && i.variantId === variantId);
+      const max = product.variants?.find((v) => v.id === variantId)?.stock ?? product.stock ?? 99;
+      if (found)
+        return prev.map((i) =>
+          i === found ? { ...i, quantity: Math.min(max, i.quantity + quantity) } : i,
+        );
+      return [
+        ...prev,
+        { productId, quantity: Math.min(max, quantity), ...(variantId ? { variantId } : {}) },
+      ];
+    });
+  };
+  const removeFromCart = (productId: string, variantId?: string) =>
+    setCart((p) => p.filter((i) => !(i.productId === productId && i.variantId === variantId)));
+  const setQuantity = (productId: string, quantity: number, variantId?: string) => {
+    if (quantity <= 0) {
+      removeFromCart(productId, variantId);
+      return;
+    }
+    const p = products.find((p) => p.id === productId);
+    const max = p?.variants?.find((v) => v.id === variantId)?.stock ?? p?.stock ?? 99;
+    setCart((prev) =>
+      prev.map((i) =>
+        i.productId === productId && i.variantId === variantId
+          ? { ...i, quantity: Math.min(max, quantity) }
+          : i,
+      ),
+    );
+  };
+  const upsertProduct = async (p: Product) => {
+    const ok = await dbUpsertProduct(p);
+    if (ok) await client.invalidateQueries({ queryKey: ["products"] });
+    return ok;
+  };
+  const deleteProduct = async (id: string) => {
+    const ok = await dbDeleteProduct(id);
+    if (ok) await client.invalidateQueries({ queryKey: ["products"] });
+    return ok;
+  };
+  return {
+    products,
+    cart,
+    favorites,
+    user,
+    isAdmin,
+    authReady,
+    refreshAdmin,
+    currency,
+    setCurrency,
+    customRates,
+    setCustomRates,
+    toast,
+    showToast: setToast,
+    dbReady: true,
+    unreadNotifications,
+    setUnreadNotifications,
+    addToCart,
+    removeFromCart,
+    setQuantity,
+    upsertProduct,
+    deleteProduct,
+    clearCart: () => setCart([]),
+    toggleFavorite: (id: string) =>
+      setFavorites((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])),
+    isFavorite: (id: string) => favorites.includes(id),
+    signOut: () => {
+      setUser(null);
+      setIsAdmin(false);
+      void supabase.auth.signOut();
+    },
+    price: (n: number) => formatPriceIn(n, currency, customRates),
+    cartCount: cart.reduce((s, i) => s + i.quantity, 0),
+    cartTotal: cart.reduce((s, i) => {
+      const p = products.find((p) => p.id === i.productId);
+      return s + (p ? effectivePrice(p, i.variantId) * i.quantity : 0);
+    }, 0),
+  };
+}
+const ShopContext = createContext<ReturnType<typeof useShopState> | null>(null);
+export function ShopProvider({ children }: { children: ReactNode }) {
+  const state = useShopState();
+  return <ShopContext.Provider value={state}>{children}</ShopContext.Provider>;
+}
+export function useShop() {
+  const ctx = useContext(ShopContext);
+  if (!ctx) throw new Error("ShopProvider required");
+  return ctx;
+}
+export function formatPrice(amount: number) {
+  return formatPriceIn(amount, "SAR");
+}
