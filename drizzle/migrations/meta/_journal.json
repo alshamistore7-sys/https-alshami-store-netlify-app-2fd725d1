@@ -22,6 +22,34 @@
       "when": 1796588892955,
       "tag": "0002_checkout_variant_validation",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796594006415,
+      "tag": "0003_editable_store_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796594126654,
+      "tag": "0004_checkout_configured_currencies",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796594247885,
+      "tag": "0005_original_logo_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796594355808,
+      "tag": "0006_currency_validation_alias",
+      "breakpoints": true
     }
   ]
 }

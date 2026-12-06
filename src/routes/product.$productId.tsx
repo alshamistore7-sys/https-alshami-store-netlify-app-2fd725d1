@@ -2,7 +2,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { ProductPage } from "@/store/views/ProductPage";
 import { useShop } from "@/store/context/ShopContext";
 import { productQuery } from "@/store/lib/db";
-import { pageHead } from "@/store/metadata";
+import { pageHead, profileFromMatches } from "@/store/metadata";
 export const Route = createFileRoute("/product/$productId")({
   loader: async ({ context, params }) => {
     const list = await context.queryClient.ensureQueryData(productQuery);
@@ -10,10 +10,12 @@ export const Route = createFileRoute("/product/$productId")({
     if (!product) throw notFound();
     return product;
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, matches }) => {
     const meta = pageHead(
       loaderData?.name ?? "المنتج",
-      "تفاصيل المنتج وخيارات الحجم واللون في دار العنبر",
+      "تفاصيل المنتج وخيارات الحجم واللون في الشامي ستور للعطور والتجميل",
+      false,
+      profileFromMatches(matches),
     );
     const image = loaderData?.image;
     if (image?.startsWith("https://"))

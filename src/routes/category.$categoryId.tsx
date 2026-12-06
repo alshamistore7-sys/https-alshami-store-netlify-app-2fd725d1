@@ -3,12 +3,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ProductsGrid } from "@/store/views/ProductsGrid";
 import { useShop } from "@/store/context/ShopContext";
 import { categories } from "@/store/data/catalog";
-import { pageHead } from "@/store/metadata";
+import { pageHead, profileFromMatches } from "@/store/metadata";
 export const Route = createFileRoute("/category/$categoryId")({
-  head: ({ params }) =>
+  head: ({ params, matches }) =>
     pageHead(
       categories.find((c) => c.id === params.categoryId)?.name ?? "جميع المنتجات",
-      "تسوّق منتجات دار العنبر حسب القسم",
+      "تسوّق منتجات الشامي ستور للعطور والتجميل حسب القسم",
+      false,
+      profileFromMatches(matches),
     ),
   component: Page,
 });

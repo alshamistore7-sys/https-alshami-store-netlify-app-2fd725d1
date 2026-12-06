@@ -1,8 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { OffersPage } from "@/store/views/OffersAccountPages";
-import { pageHead } from "@/store/metadata";
+import { pageHead, profileFromMatches } from "@/store/metadata";
 export const Route = createFileRoute("/offers")({
-  head: () => pageHead("العروض والخصومات", "أحدث عروض دار العنبر على العطور والعناية"),
+  head: ({ matches }) =>
+    pageHead(
+      "العروض والخصومات",
+      "أحدث عروض الشامي ستور للعطور والتجميل على العطور والعناية",
+      false,
+      profileFromMatches(matches),
+    ),
   component: Page,
 });
 function Page() {

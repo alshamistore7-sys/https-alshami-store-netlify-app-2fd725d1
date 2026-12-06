@@ -2,10 +2,16 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ProductsGrid } from "@/store/views/ProductsGrid";
 import { useShop } from "@/store/context/ShopContext";
-import { pageHead } from "@/store/metadata";
+import { pageHead, profileFromMatches } from "@/store/metadata";
 export const Route = createFileRoute("/search")({
   validateSearch: (s: Record<string, unknown>) => ({ q: typeof s["q"] === "string" ? s["q"] : "" }),
-  head: () => pageHead("البحث في المنتجات", "ابحث في عطور دار العنبر ومستحضرات العناية"),
+  head: ({ matches }) =>
+    pageHead(
+      "البحث في المنتجات",
+      "ابحث في عطور الشامي ستور للعطور والتجميل ومستحضرات العناية",
+      false,
+      profileFromMatches(matches),
+    ),
   component: Page,
 });
 function Page() {

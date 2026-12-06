@@ -1,8 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { FavoritesPage } from "@/store/views/FavoritesPage";
-import { pageHead } from "@/store/metadata";
+import { pageHead, profileFromMatches } from "@/store/metadata";
 export const Route = createFileRoute("/favorites")({
-  head: () => pageHead("المفضلة", "منتجاتك المحفوظة في دار العنبر"),
+  head: ({ matches }) =>
+    pageHead(
+      "المفضلة",
+      "منتجاتك المحفوظة في الشامي ستور للعطور والتجميل",
+      false,
+      profileFromMatches(matches),
+    ),
   component: Page,
 });
 function Page() {

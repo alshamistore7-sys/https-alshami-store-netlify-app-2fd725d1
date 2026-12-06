@@ -51,7 +51,7 @@ export const seedProducts: Product[] = [
   {
     id: "p-01",
     name: "عطر عنبر ملكي",
-    brand: "دار العنبر",
+    brand: "الشامي ستور للعطور والتجميل",
     category: "women-perfumes",
     price: 420,
     oldPrice: 520,
@@ -76,7 +76,7 @@ export const seedProducts: Product[] = [
   {
     id: "p-02",
     name: "عطر ليالي دمشق",
-    brand: "دار العنبر",
+    brand: "الشامي ستور للعطور والتجميل",
     category: "women-perfumes",
     price: 355,
     rating: 4.6,
@@ -99,7 +99,7 @@ export const seedProducts: Product[] = [
   {
     id: "p-03",
     name: "عطر صقر الصحراء",
-    brand: "دار العنبر",
+    brand: "الشامي ستور للعطور والتجميل",
     category: "men-perfumes",
     price: 480,
     oldPrice: 590,
@@ -124,7 +124,7 @@ export const seedProducts: Product[] = [
   {
     id: "p-04",
     name: "عطر ظل الليل",
-    brand: "دار العنبر",
+    brand: "الشامي ستور للعطور والتجميل",
     category: "men-perfumes",
     price: 390,
     rating: 4.5,
@@ -260,7 +260,7 @@ export const seedProducts: Product[] = [
   {
     id: "p-11",
     name: "عطر السحاب الذهبي",
-    brand: "دار العنبر",
+    brand: "الشامي ستور للعطور والتجميل",
     category: "women-perfumes",
     price: 510,
     rating: 4.9,

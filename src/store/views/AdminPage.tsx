@@ -29,13 +29,15 @@ import {
 } from "@/store/lib/db";
 import type { DbOrderRecord } from "@/store/lib/db";
 import { productCostPrice } from "@/store/lib/currency";
+import { StoreBrand } from "@/store/components/StoreBrand";
+import { AdminIdentitySection, AdminCurrenciesSection } from "./AdminIdentitySection";
 import { AdminProductsSection } from "./AdminProductsSection";
 import { AdminBackupSection } from "./AdminBackupSection";
 import { StatusBadge, statusLabel } from "./CustomerPages";
 import { Link } from "@/store/components/Link";
 
 export function AdminLoginPage({ onSuccess }: { onSuccess: () => void }) {
-  const { showToast, refreshAdmin } = useShop();
+  const { showToast, refreshAdmin, profile } = useShop();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -82,7 +84,7 @@ export function AdminLoginPage({ onSuccess }: { onSuccess: () => void }) {
             <Lock size={24} />
           </span>
           <h1 className="text-2xl font-bold">دخول الإدارة</h1>
-          <p className="mt-2 text-sm text-ink-700/80">هذه المنطقة مخصصة لفريق دار العنبر فقط</p>
+          <p className="mt-2 text-sm text-ink-700/80">هذه المنطقة مخصصة لفريق {profile.name} فقط</p>
         </div>
         <form onSubmit={submit} className="flex flex-col gap-4">
           <input
@@ -130,13 +132,14 @@ const NAV = [
   { id: "whatsapp", label: "إعدادات واتساب", icon: MessageCircle },
   { id: "currencies", label: "العملات", icon: Coins },
   { id: "backup", label: "النسخ والتصدير", icon: Database },
+  { id: "appearance", label: "المظهر والواجهة", icon: Settings },
   { id: "settings", label: "الإعدادات", icon: Settings },
 ] as const;
 
 type NavId = (typeof NAV)[number]["id"];
 
 export function AdminDashboardPage() {
-  const { signOut, price, products } = useShop();
+  const { signOut, price, products, profile } = useShop();
   const [tab, setTab] = useState<NavId>("dashboard");
   const [orders, setOrders] = useState<DbOrderRecord[]>([]);
   const [customersCount, setCustomersCount] = useState(0);
@@ -164,8 +167,11 @@ export function AdminDashboardPage() {
     <div className="container-shop py-8 pb-24">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">لوحة التحكم الإدارية</h1>
-          <p className="text-ink-700/70">إدارة متجر دار العنبر — {orders.length} طلب</p>
+          <StoreBrand />
+          <h1 className="mt-4 text-3xl font-bold">لوحة التحكم الإدارية</h1>
+          <p className="text-ink-700/70">
+            إدارة {profile.name} — {orders.length} طلب
+          </p>
         </div>
         <Button
           variant="unstyled"
@@ -224,7 +230,8 @@ export function AdminDashboardPage() {
       )}
       {tab === "marketing" && <MarketingSection />}
       {tab === "whatsapp" && <WhatsAppSection />}
-      {tab === "currencies" && <CurrenciesSection />}
+      {tab === "currencies" && <AdminCurrenciesSection />}
+      {tab === "appearance" && <AdminIdentitySection />}
       {tab === "backup" && <AdminBackupSection />}
       {tab === "settings" && <SettingsSection price={price} />}
     </div>
@@ -374,7 +381,7 @@ function AdminOrdersSection({
   orders: DbOrderRecord[];
   onRefresh: () => void;
 }) {
-  const { price, showToast } = useShop();
+  const { price, showToast, profile } = useShop();
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
 
@@ -408,7 +415,7 @@ function AdminOrdersSection({
     win.document
       .write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>فاتورة ${safe(o.order_number)}</title>
       <style>body{font-family:sans-serif;padding:32px}h1{color:#87541f}table{width:100%;border-collapse:collapse;margin-top:16px}td,th{border:1px solid #ddd;padding:8px;text-align:right}th{background:#f5ebcd}</style></head><body>
-      <h1>دار العنبر — فاتورة ضريبية مبسطة</h1>
+      <h1>${safe(profile.name)} — فاتورة الطلب</h1>
       <p>رقم الطلب: <b>#${safe(o.order_number)}</b> | التاريخ: ${new Date(o.created_at).toLocaleDateString("ar")}<br/>
       العميل: ${safe(o.customer_name)} | الهاتف: ${safe(o.customer_phone)}<br/>العنوان: ${safe(o.city)} — ${safe(o.address)}</p>
       <table><thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr></thead><tbody>${items}</tbody></table>
@@ -775,7 +782,7 @@ function WhatsAppSection() {
   };
 
   const testLink = phone
-    ? `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent("رسالة تجريبية من متجر دار العنبر")}`
+    ? `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent("رسالة تجريبية من الشامي ستور للعطور والتجميل")}`
     : null;
 
   return (
@@ -853,74 +860,6 @@ function WhatsAppSection() {
       </Button>
       <p className="text-sm text-muted-foreground">
         الإرسال التلقائي غير مفعّل؛ رابط المحادثة متاح.
-      </p>
-    </div>
-  );
-}
-
-function CurrenciesSection() {
-  const { currency, setCurrency, customRates, setCustomRates, showToast } = useShop();
-  const [rates, setRates] = useState<Record<string, string>>(
-    Object.fromEntries(Object.entries(customRates).map(([k, v]) => [k, String(v)])),
-  );
-
-  const save = async () => {
-    const parsed = Object.fromEntries(
-      Object.entries(rates)
-        .map(([k, v]) => [k, Number(v)])
-        .filter(([, v]) => !Number.isNaN(v) && Number(v) > 0),
-    );
-    const ok = await dbSaveSetting("rates", parsed);
-    if (ok) setCustomRates(parsed);
-    showToast(ok ? "تم حفظ أسعار الصرف" : "تعذر الحفظ");
-  };
-
-  return (
-    <div className="card-shop mx-auto flex max-w-xl flex-col gap-5 p-6">
-      <h3 className="flex items-center gap-2 text-xl font-bold">
-        <Coins size={20} className="text-brand-600" />
-        العملات وأسعار الصرف
-      </h3>
-      <label className="flex flex-col gap-2 text-sm font-semibold">
-        العملة الأساسية للمتجر
-        <select
-          value={currency}
-          onChange={(e) => setCurrency(e.target.value as typeof currency)}
-          className="input-shop"
-        >
-          <option value="SAR">ريال سعودي (SAR)</option>
-          <option value="YER">ريال يمني (YER)</option>
-          <option value="USD">دولار أمريكي (USD)</option>
-          <option value="AED">درهم إماراتي (AED)</option>
-        </select>
-      </label>
-      <div className="flex flex-col gap-3">
-        <span className="text-sm font-semibold">أسعار الصرف (لكل 1 ريال سعودي)</span>
-        {["YER", "USD", "AED"].map((code) => (
-          <label
-            key={code}
-            className="flex items-center justify-between gap-4 rounded-2xl bg-muted/60 p-4 text-sm font-bold"
-          >
-            {code}
-            <input
-              type="number"
-              step="0.001"
-              min={0}
-              value={rates[code] ?? ""}
-              onChange={(e) => setRates({ ...rates, [code]: e.target.value })}
-              className="input-shop !w-28 !py-2"
-              dir="ltr"
-              placeholder="افتراضي"
-            />
-          </label>
-        ))}
-      </div>
-      <Button variant="unstyled" size="unstyled" type="button" onClick={save} className="btn-gold">
-        <Save size={16} />
-        حفظ الأسعار
-      </Button>
-      <p className="text-xs text-ink-700/60">
-        تُسجَّل العملة وسعر الصرف مع كل طلب — الطلبات القديمة لا تتأثر بالتحديثات.
       </p>
     </div>
   );

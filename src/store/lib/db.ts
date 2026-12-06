@@ -147,3 +147,16 @@ export async function dbFetchCustomersCount() {
   const { count } = await supabase.from("customers").select("id", { count: "exact", head: true });
   return count ?? 0;
 }
+
+export const publicSettingsQuery = queryOptions({
+  queryKey: ["store-settings"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("app_settings")
+      .select("key,value")
+      .in("key", ["store_profile", "currencies", "currency", "rates", "contact"]);
+    if (error) throw error;
+    return Object.fromEntries(data.map((r) => [r.key, r.value])) as Record<string, unknown>;
+  },
+  staleTime: 30_000,
+});

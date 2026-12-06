@@ -7,7 +7,7 @@ import { BottomNav } from "./BottomNav";
 import { useShop } from "@/store/context/ShopContext";
 import type { ReactNode } from "react";
 export function StoreLayout({ children }: { children: ReactNode }) {
-  const { toast, showToast } = useShop();
+  const { toast, showToast, profile } = useShop();
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   useEffect(() => {
@@ -17,6 +17,21 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       void router.navigate({ to: path });
     }
   }, [router]);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--store-primary", profile.primaryColor);
+    root.style.setProperty("--store-secondary", profile.secondaryColor);
+    root.style.setProperty("--store-background", profile.backgroundColor);
+    root.style.setProperty("--store-accent", profile.accentColor);
+    root.style.setProperty("--store-font", `"${profile.font}"`);
+    root.dataset["storeTheme"] = "custom";
+  }, [
+    profile.primaryColor,
+    profile.secondaryColor,
+    profile.backgroundColor,
+    profile.accentColor,
+    profile.font,
+  ]);
   return (
     <div dir="rtl" className="pb-16 lg:pb-0">
       <Header

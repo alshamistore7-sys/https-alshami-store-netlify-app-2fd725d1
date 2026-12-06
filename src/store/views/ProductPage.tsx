@@ -12,13 +12,13 @@ import {
 } from "lucide-react";
 import { StarRating } from "@/store/components/ProductCard";
 import { Link } from "@/store/components/Link";
-import { formatPrice, useShop } from "@/store/context/ShopContext";
+import { useShop } from "@/store/context/ShopContext";
 import { categories } from "@/store/data/catalog";
 import { availableVariants, effectivePrice, findVariant } from "@/store/lib/variants";
 import type { Product } from "@/store/types";
 
 export function ProductPage({ product }: { product: Product }) {
-  const { addToCart, toggleFavorite, isFavorite, showToast } = useShop();
+  const { addToCart, toggleFavorite, isFavorite, showToast, price: formatPrice } = useShop();
   const sizeVariants = useMemo(() => availableVariants(product, "size"), [product]);
   const colorVariants = useMemo(() => availableVariants(product, "color"), [product]);
   const [selectedSize, setSelectedSize] = useState<string | undefined>(sizeVariants[0]?.id);

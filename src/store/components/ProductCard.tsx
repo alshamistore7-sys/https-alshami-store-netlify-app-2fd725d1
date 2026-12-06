@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { X, Star, CheckCircle2 } from "lucide-react";
 import type { Product } from "@/store/types";
-import { formatPrice, useShop } from "@/store/context/ShopContext";
+import { useShop } from "@/store/context/ShopContext";
 import { Link } from "./Link";
 
 export function StarRating({ rating, size = 16 }: { rating: number; size?: number }) {
@@ -21,7 +21,7 @@ export function StarRating({ rating, size = 16 }: { rating: number; size?: numbe
 }
 
 export function ProductCard({ product }: { product: Product }) {
-  const { addToCart, toggleFavorite, isFavorite, showToast } = useShop();
+  const { addToCart, toggleFavorite, isFavorite, showToast, price: formatPrice } = useShop();
   const fav = isFavorite(product.id);
 
   return (

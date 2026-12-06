@@ -36,3 +36,5 @@ use the editor.
 - Keep imported store views under `src/store/views` and navigation in TanStack file routes; this preserves the storefront without a hash-based page switcher.
 - Use the generated Cloud client with database-enforced authorization and atomic checkout RPCs; never accept browser-supplied totals or administrative roles.
 - Keep legacy-to-Cloud identity mapping private and link only one verified email match; this preserves ownership without trusting client identity claims.
+- Load public identity and currency settings through a shared query and validate writes in the database; this keeps storefront/admin settings consistent without exposing private settings.
+- Preserve SAR as the accounting reference for existing catalog/order amounts; configurable currencies change display and checkout exchange rates, not historical prices.

@@ -1,8 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CartPage } from "@/store/views/CartPage";
-import { pageHead } from "@/store/metadata";
+import { pageHead, profileFromMatches } from "@/store/metadata";
 export const Route = createFileRoute("/cart")({
-  head: () => pageHead("سلة المشتريات", "مراجعة المنتجات والكميات وتكلفة الشحن"),
+  head: ({ matches }) =>
+    pageHead(
+      "سلة المشتريات",
+      "مراجعة المنتجات والكميات وتكلفة الشحن",
+      false,
+      profileFromMatches(matches),
+    ),
   component: Page,
 });
 function Page() {

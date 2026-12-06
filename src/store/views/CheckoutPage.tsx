@@ -4,7 +4,7 @@ import { findVariant } from "@/store/lib/variants";
 import { useState } from "react";
 import { CheckCircle2, CreditCard, Banknote, Package, ArrowLeft } from "lucide-react";
 import { Link } from "@/store/components/Link";
-import { formatPrice, useShop } from "@/store/context/ShopContext";
+import { useShop } from "@/store/context/ShopContext";
 import { SHIPPING_COST, SHIPPING_FREE_THRESHOLD } from "./CartPage";
 
 const cities = [
@@ -21,7 +21,17 @@ const cities = [
 ];
 
 export function CheckoutPage() {
-  const { cart, products, cartTotal, user, clearCart, showToast, currency } = useShop();
+  const {
+    cart,
+    products,
+    cartTotal,
+    user,
+    clearCart,
+    showToast,
+    currency,
+    price: formatPrice,
+    profile,
+  } = useShop();
   const items = cart
     .map((item) => ({ item, product: products.find((p) => p.id === item.productId) }))
     .filter((x): x is { item: (typeof cart)[number]; product: (typeof products)[number] } =>
@@ -50,7 +60,7 @@ export function CheckoutPage() {
         </span>
         <h1 className="text-3xl font-bold">تم استلام طلبك بنجاح!</h1>
         <p className="mx-auto mt-4 max-w-md text-ink-700/85">
-          شكراً لثقتك بدار العنبر. رقم طلبك هو{" "}
+          شكراً لثقتك بـ{profile.name}. رقم طلبك هو{" "}
           <span className="font-extrabold text-brand-700">#{orderId}</span> — سيتواصل معك فريقنا
           لتأكيد التفاصيل قريباً.
         </p>

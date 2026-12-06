@@ -1,8 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LoginPage } from "@/store/views/LoginPage";
-import { pageHead } from "@/store/metadata";
+import { pageHead, profileFromMatches } from "@/store/metadata";
 export const Route = createFileRoute("/login")({
-  head: () => pageHead("تسجيل الدخول", "دخول حساب دار العنبر أو إنشاء حساب جديد"),
+  head: ({ matches }) =>
+    pageHead(
+      "تسجيل الدخول",
+      "دخول حساب الشامي ستور للعطور والتجميل أو إنشاء حساب جديد",
+      false,
+      profileFromMatches(matches),
+    ),
   component: Page,
 });
 function Page() {

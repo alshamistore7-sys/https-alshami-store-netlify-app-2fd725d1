@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Minus, Plus, Trash2, ShoppingBag, ArrowLeft } from "lucide-react";
 import { Link } from "@/store/components/Link";
-import { formatPrice, useShop } from "@/store/context/ShopContext";
+import { useShop } from "@/store/context/ShopContext";
 import { findVariant } from "@/store/lib/variants";
 import { shippingCost } from "@/store/lib/rules";
 
@@ -9,7 +9,15 @@ export { SHIPPING_FREE_THRESHOLD, SHIPPING_COST } from "@/store/lib/rules";
 import { SHIPPING_FREE_THRESHOLD } from "@/store/lib/rules";
 
 export function CartPage({ onCheckout }: { onCheckout: () => void }) {
-  const { cart, products, setQuantity, removeFromCart, cartTotal, user } = useShop();
+  const {
+    cart,
+    products,
+    setQuantity,
+    removeFromCart,
+    cartTotal,
+    user,
+    price: formatPrice,
+  } = useShop();
   const items = cart
     .map((item) => ({ item, product: products.find((p) => p.id === item.productId) }))
     .filter((x): x is { item: (typeof cart)[number]; product: (typeof products)[number] } =>

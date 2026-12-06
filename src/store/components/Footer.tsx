@@ -10,11 +10,15 @@ import {
   ShieldCheck,
   RotateCcw,
 } from "lucide-react";
+import { useShop } from "@/store/context/ShopContext";
+import { StoreBrand } from "./StoreBrand";
 import { Link } from "./Link";
 import { categories } from "@/store/data/catalog";
 
 export function Footer() {
+  const { profile } = useShop();
   const policies = [
+    { label: "من نحن", to: "/about" },
     { label: "سياسة الخصوصية", to: "/policy/privacy" },
     { label: "سياسة الاستبدال والإرجاع", to: "/policy/returns" },
     { label: "سياسة الشحن والتوصيل", to: "/policy/shipping" },
@@ -44,18 +48,8 @@ export function Footer() {
 
       <div className="container-shop grid gap-10 py-12 md:grid-cols-4">
         <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-2">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 font-display text-xl font-bold text-ink-900">
-              ع
-            </span>
-            <span className="font-display text-2xl font-bold text-primary-foreground">
-              دار <span className="text-gradient-gold">العنبر</span>
-            </span>
-          </div>
-          <p className="text-sm leading-relaxed">
-            وجهتك الأولى للعطور الفاخرة ومستحضرات التجميل والعناية بالبشرة والشعر. جودة أصلية وذوق
-            راقٍ.
-          </p>
+          <StoreBrand />
+          <p className="text-sm leading-relaxed">{profile.tagline}</p>
         </div>
 
         <div>
@@ -87,24 +81,60 @@ export function Footer() {
         <div>
           <h4 className="mb-4 font-bold text-primary-foreground">تواصل معنا</h4>
           <ul className="flex flex-col gap-3 text-sm">
-            <li className="flex items-center gap-2.5">
-              <Phone size={16} className="text-brand-400" />
-              <span dir="ltr">+966 55 000 0000</span>
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Mail size={16} className="text-brand-400" />
-              <span>hello@dar-alanbar.sa</span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <MapPin size={16} className="mt-1 text-brand-400" />
-              <span>الرياض، طريق الملك فهد، برج العنبر، الدور 12</span>
-            </li>
+            {profile.phone && (
+              <li className="flex gap-2">
+                <Phone size={16} />
+                <a dir="ltr" href={`tel:${profile.phone.replace(/[^+\d]/g, "")}`}>
+                  {profile.phone}
+                </a>
+              </li>
+            )}
+            {profile.email && (
+              <li className="flex min-w-0 gap-2">
+                <Mail size={16} />
+                <a className="break-all" href={`mailto:${profile.email}`}>
+                  {profile.email}
+                </a>
+              </li>
+            )}
+            {profile.address && (
+              <li className="flex gap-2">
+                <MapPin size={16} />
+                <span>{profile.address}</span>
+              </li>
+            )}
+            {profile.whatsapp && (
+              <li>
+                <a
+                  href={`https://wa.me/${profile.whatsapp.replace(/\D/g, "")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  واتساب
+                </a>
+              </li>
+            )}
+            {[
+              { key: "instagram", label: "إنستغرام" },
+              { key: "facebook", label: "فيسبوك" },
+              { key: "x", label: "إكس" },
+              { key: "tiktok", label: "تيك توك" },
+            ].map(({ key, label }) => {
+              const url = profile[key as "instagram" | "facebook" | "x" | "tiktok"];
+              return url ? (
+                <li key={key}>
+                  <a href={url} target="_blank" rel="noopener noreferrer">
+                    {label}
+                  </a>
+                </li>
+              ) : null;
+            })}
           </ul>
         </div>
       </div>
 
       <div className="border-t border-primary-foreground/10 py-5 text-center text-xs">
-        © {new Date().getFullYear()} دار العنبر — جميع الحقوق محفوظة
+        © {new Date().getFullYear()} {profile.name} — جميع الحقوق محفوظة
       </div>
     </footer>
   );

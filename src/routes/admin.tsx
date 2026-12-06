@@ -1,9 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useShop } from "@/store/context/ShopContext";
 import { AdminDashboardPage, AdminLoginPage } from "@/store/views/AdminPage";
-import { pageHead } from "@/store/metadata";
+import { pageHead, profileFromMatches } from "@/store/metadata";
 export const Route = createFileRoute("/admin")({
-  head: () => pageHead("إدارة المتجر", "إدارة منتجات دار العنبر وطلباته وتقاريره"),
+  head: ({ matches }) =>
+    pageHead(
+      "إدارة المتجر",
+      "إدارة منتجات الشامي ستور للعطور والتجميل وطلباته وتقاريره",
+      false,
+      profileFromMatches(matches),
+    ),
   component: Page,
 });
 function Page() {

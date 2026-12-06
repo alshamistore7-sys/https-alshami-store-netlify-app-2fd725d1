@@ -1,8 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { NotificationsPage } from "@/store/views/CustomerPages";
-import { pageHead } from "@/store/metadata";
+import { pageHead, profileFromMatches } from "@/store/metadata";
 export const Route = createFileRoute("/notifications")({
-  head: () => pageHead("الإشعارات", "تحديثات طلباتك في دار العنبر"),
+  head: ({ matches }) =>
+    pageHead(
+      "الإشعارات",
+      "تحديثات طلباتك في الشامي ستور للعطور والتجميل",
+      false,
+      profileFromMatches(matches),
+    ),
   component: Page,
 });
 function Page() {

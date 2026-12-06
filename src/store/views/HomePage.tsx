@@ -14,7 +14,7 @@ export function HomePage({
 }: {
   onCategoryClick: (id: CategoryId | "all") => void;
 }) {
-  const { products } = useShop();
+  const { products, profile } = useShop();
   const bestSellers = products.filter((p) => p.isBestSeller);
   const newArrivals = products.filter((p) => p.isNew);
   const featured = products.filter((p) => p.rating >= 4.8);
@@ -23,17 +23,14 @@ export function HomePage({
   return (
     <div>
       <section className="store-hero">
-        <img src={heroImage} alt="عطر فاخر من دار العنبر" fetchPriority="high" />
+        <img src={heroImage} alt={`عطر من ${profile.name}`} fetchPriority="high" />
         <div className="container-shop">
           <div className="hero-copy">
             <span className="hero-kicker">
               <Sparkles size={16} /> إصدارات جديدة حصرياً
             </span>
-            <h1 className="mt-4">دار العنبر</h1>
-            <p>
-              فخامة العطور العربية بين يديك. مجموعة منتقاة من العطور ومستحضرات التجميل والعناية،
-              بجودة أصلية وذوق راقٍ.
-            </p>
+            <h1 className="mt-4">{profile.name}</h1>
+            <p>{profile.tagline}</p>
             <div className="flex flex-wrap gap-3">
               <Button variant="shop" size="unstyled" onClick={() => onCategoryClick("all")}>
                 تسوّق الآن <ArrowLeft size={18} />

@@ -428,50 +428,52 @@ export function AccountPage() {
 }
 
 export function ContactPage() {
+  const { profile } = useShop();
+  const rows = [
+    { title: "الهاتف", value: profile.phone, href: `tel:${profile.phone.replace(/[^+\d]/g, "")}` },
+    {
+      title: "واتساب",
+      value: profile.whatsapp,
+      href: `https://wa.me/${profile.whatsapp.replace(/\D/g, "")}`,
+    },
+    { title: "البريد الإلكتروني", value: profile.email, href: `mailto:${profile.email}` },
+    { title: "العنوان", value: profile.address, href: "" },
+    { title: "إنستغرام", value: profile.instagram, href: profile.instagram },
+    { title: "فيسبوك", value: profile.facebook, href: profile.facebook },
+    { title: "إكس", value: profile.x, href: profile.x },
+    { title: "تيك توك", value: profile.tiktok, href: profile.tiktok },
+  ].filter((r) => r.value);
   return (
-    <div className="container-shop py-12 pb-28 lg:pb-12">
-      <div className="mx-auto max-w-2xl">
-        <h1 className="mb-2 text-3xl font-bold">التواصل معنا</h1>
-        <p className="mb-10 text-ink-700/80">نسعد بخدمتك — تواصل معنا بأي من الطرق التالية</p>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[
-            { icon: Phone, title: "الهاتف والواتساب", value: "+966 55 000 0000", ltr: true },
-            {
-              icon: MapPin,
-              title: "العنوان",
-              value: "الرياض، طريق الملك فهد، برج العنبر، الدور 12",
-              ltr: false,
-            },
-          ].map(({ icon: Icon, title, value, ltr }) => (
-            <div key={title} className="card-shop flex items-start gap-4 p-6">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-100 text-brand-700">
-                <Icon size={22} />
-              </span>
-              <div>
-                <div className="font-bold text-ink-900">{title}</div>
-                <div className="mt-1 text-sm text-ink-700/80" dir={ltr ? "ltr" : undefined}>
-                  {value}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="card-shop mt-6 p-6">
-          <h2 className="mb-4 text-lg font-bold">أوقات العمل</h2>
-          <div className="flex flex-col gap-2 text-sm">
-            <div className="flex justify-between">
-              <span>السبت — الخميس</span>
-              <span className="font-bold">9 صباحاً — 11 مساءً</span>
-            </div>
-            <div className="flex justify-between">
-              <span>الجمعة</span>
-              <span className="font-bold">4 عصراً — 11 مساءً</span>
-            </div>
+    <section className="container-shop max-w-3xl py-12">
+      <h1 className="mb-3 text-3xl font-bold">التواصل معنا</h1>
+      <p className="mb-8 text-muted-foreground">{profile.name}</p>
+      <dl className="divide-y border-y">
+        {rows.map((r) => (
+          <div key={r.title} className="grid gap-2 py-5 sm:grid-cols-3">
+            <dt className="font-bold">{r.title}</dt>
+            <dd className="break-words sm:col-span-2">
+              {r.href ? (
+                <a
+                  className="break-all text-brand-700"
+                  href={r.href}
+                  target={r.href.startsWith("https") ? "_blank" : undefined}
+                  rel="noopener noreferrer"
+                >
+                  {r.value}
+                </a>
+              ) : (
+                r.value
+              )}
+            </dd>
           </div>
+        ))}
+      </dl>
+      {profile.hours && (
+        <div className="mt-8">
+          <h2 className="mb-4 text-xl font-bold">أوقات العمل</h2>
+          <p className="whitespace-pre-wrap">{profile.hours}</p>
         </div>
-      </div>
-    </div>
+      )}
+    </section>
   );
 }

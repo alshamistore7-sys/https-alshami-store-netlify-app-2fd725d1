@@ -14,7 +14,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ShopProvider } from "@/store/context/ShopContext";
 import { StoreLayout } from "@/store/components/StoreLayout";
-import { productQuery } from "@/store/lib/db";
+import { normalizeSettings } from "@/store/lib/settings";
+import { productQuery, publicSettingsQuery } from "@/store/lib/db";
 
 function NotFoundComponent() {
   return (
@@ -77,17 +78,23 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: ({ context }) => context.queryClient.ensureQueryData(productQuery),
-  head: () => ({
+  loader: async ({ context }) => {
+    const [, settings] = await Promise.all([
+      context.queryClient.ensureQueryData(productQuery),
+      context.queryClient.ensureQueryData(publicSettingsQuery),
+    ]);
+    return normalizeSettings(settings);
+  },
+  head: ({ loaderData }) => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "دار العنبر" },
+      { title: loaderData?.profile.name ?? "الشامي ستور للعطور والتجميل" },
       { name: "description", content: "متجر العطور ومستحضرات التجميل والعناية" },
-      { property: "og:title", content: "دار العنبر" },
+      { property: "og:title", content: loaderData?.profile.name ?? "الشامي ستور للعطور والتجميل" },
       { property: "og:description", content: "متجر العطور ومستحضرات التجميل والعناية" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -95,13 +102,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Marhey:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Cairo:wght@400;500;600;700;800&family=Marhey:wght@400;500;600;700&display=swap",
       },
       {
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: loaderData?.profile.faviconUrl || "/favicon.ico" },
     ],
   }),
   shellComponent: RootShell,

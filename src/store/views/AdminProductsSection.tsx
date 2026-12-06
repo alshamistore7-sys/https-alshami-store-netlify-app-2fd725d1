@@ -6,7 +6,7 @@ import { categories } from "@/store/data/catalog";
 import type { Product } from "@/store/types";
 
 export function AdminProductsSection() {
-  const { products, upsertProduct, deleteProduct, price, showToast } = useShop();
+  const { products, upsertProduct, deleteProduct, price, showToast, profile } = useShop();
   const [draft, setDraft] = useState<Product | null>(null);
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
@@ -14,7 +14,7 @@ export function AdminProductsSection() {
     setDraft({
       id: crypto.randomUUID(),
       name: "",
-      brand: "دار العنبر",
+      brand: profile.name,
       category: "women-perfumes",
       price: 0,
       costPrice: 0,
@@ -94,7 +94,7 @@ export function AdminProductsSection() {
             </select>
           </label>
           <label>
-            سعر البيع
+            سعر البيع (ريال سعودي)
             <input
               type="number"
               min="0"
@@ -106,7 +106,7 @@ export function AdminProductsSection() {
             />
           </label>
           <label>
-            سعر الشراء
+            سعر الشراء (ريال سعودي)
             <input
               type="number"
               min="0"

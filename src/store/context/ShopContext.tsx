@@ -1,21 +1,36 @@
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import type { CartItem, Product, User } from "@/store/types";
-import { productQuery, dbUpsertProduct, dbDeleteProduct, dbFetchSettings } from "@/store/lib/db";
+import {
+  productQuery,
+  dbUpsertProduct,
+  dbDeleteProduct,
+  publicSettingsQuery,
+} from "@/store/lib/db";
 import { effectivePrice, findVariant } from "@/store/lib/variants";
+import { normalizeSettings, displayBrand } from "@/store/lib/settings";
 import { formatPriceIn, type CurrencyCode } from "@/store/lib/currency";
 
 function useShopState() {
-  const { data: products } = useSuspenseQuery(productQuery);
+  const { data: rawProducts } = useSuspenseQuery(productQuery);
+  const { data: settings } = useSuspenseQuery(publicSettingsQuery);
+  const { profile, currencies } = normalizeSettings(settings);
+  const products = rawProducts.map((p) => ({ ...p, brand: displayBrand(p.brand, profile.name) }));
   const client = useQueryClient();
+  const router = useRouter();
   const [cart, setCart] = useState<CartItem[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authReady, setAuthReady] = useState(false);
-  const [currency, setCurrency] = useState<CurrencyCode>("SAR");
-  const [customRates, setCustomRates] = useState<Record<string, number>>({});
+  const [currency, setCurrency] = useState<CurrencyCode>(currencies.defaultCode);
+  const customRates = Object.fromEntries(currencies.items.map((c) => [c.code, c.rate]));
+  const refreshSettings = async () => {
+    await client.invalidateQueries({ queryKey: ["store-settings"] });
+    await router.invalidate();
+  };
   const [toast, setToast] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
@@ -40,9 +55,7 @@ function useShopState() {
       /* damaged guest storage is ignored */
     }
     setHydrated(true);
-    void dbFetchSettings().then((s) => {
-      if (s["rates"]) setCustomRates(s["rates"] as Record<string, number>);
-    });
+
     const apply = (u: import("@supabase/supabase-js").User | null) => {
       setUser(
         u?.email_confirmed_at
@@ -74,6 +87,10 @@ function useShopState() {
     );
     return () => data.subscription.unsubscribe();
   }, [refreshAdmin]);
+  useEffect(() => {
+    if (!currencies.items.some((c) => c.code === currency && c.enabled))
+      setCurrency(currencies.defaultCode);
+  }, [currencies, currency]);
   useEffect(() => {
     if (hydrated) {
       localStorage.setItem("amber-cart", JSON.stringify(cart));
@@ -140,7 +157,9 @@ function useShopState() {
     currency,
     setCurrency,
     customRates,
-    setCustomRates,
+    profile,
+    currencies,
+    refreshSettings,
     toast,
     showToast: setToast,
     dbReady: true,
@@ -160,7 +179,7 @@ function useShopState() {
       setIsAdmin(false);
       void supabase.auth.signOut();
     },
-    price: (n: number) => formatPriceIn(n, currency, customRates),
+    price: (n: number) => formatPriceIn(n, currency, customRates, currencies.items),
     cartCount: cart.reduce((s, i) => s + i.quantity, 0),
     cartTotal: cart.reduce((s, i) => {
       const p = products.find((p) => p.id === i.productId);

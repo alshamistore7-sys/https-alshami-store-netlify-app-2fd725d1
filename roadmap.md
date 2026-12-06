@@ -9,3 +9,10 @@
 
 - [x] Assign real administrator to the verified account designated by the user.
 - [ ] Verify retained WhatsApp/marketing settings (blocked: existing number/IDs; source automation was not implemented).
+
+# Phase one — editable store identity
+- [x] Unify visible identity and route metadata without rebuilding the store.
+- [x] Connect appearance, logo, contact, about content and currencies to existing settings.
+- [x] Verify administrator persistence, visitor display, currency checkout compatibility and responsive layout.
+
+- [x] Apply the supplied original logo without modification and the requested turquoise/burgundy/creamy-white/light-gold palette.

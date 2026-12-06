@@ -3,8 +3,8 @@
 @import "tw-animate-css";
 @custom-variant dark (&:is(.dark *));
 @theme inline {
-  --font-sans: "Cairo", sans-serif;
-  --font-display: "Marhey", "Cairo", serif;
+  --font-sans: var(--store-font, "Cairo"), sans-serif;
+  --font-display: var(--store-font, "Marhey"), "Cairo", serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -23,6 +23,7 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
+  --color-highlight: var(--store-accent);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-popover: var(--card);
@@ -51,6 +52,10 @@
   --color-brand-900: var(--brand-900);
 }
 :root {
+  --store-primary: #287b79;
+  --store-secondary: #6b2f4f;
+  --store-background: #fcfaf6;
+  --store-accent: #e4d4a7;
   --ink-50: oklch(0.963 0.005 75);
   --ink-100: oklch(0.92 0.01 75);
   --ink-700: oklch(0.32 0.018 65);
@@ -132,7 +137,7 @@
     @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
   }
   .btn-gold {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-l from-brand-600 via-brand-500 to-brand-400 px-6 py-3 text-sm font-bold text-ink-900 shadow-gold transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift focus:outline-none focus:ring-2 focus:ring-brand-300 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-primary-foreground shadow-gold transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift focus:outline-none focus:ring-2 focus:ring-brand-300 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0;
   }
   .btn-outline {
     @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-ink-900/15 bg-card/60 px-6 py-3 text-sm font-bold text-ink-900 transition-all duration-300 hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700;
@@ -361,5 +366,97 @@ button {
     scroll-behavior: auto !important;
     animation: none !important;
     transition: none !important;
+  }
+}
+
+:root,
+:root[data-store-theme="custom"] {
+  --background: var(--store-background);
+  --muted: color-mix(in srgb, var(--store-background) 92%, var(--store-primary));
+  --brand-50: color-mix(in srgb, var(--store-primary) 7%, white);
+  --brand-100: color-mix(in srgb, var(--store-primary) 18%, white);
+  --brand-200: color-mix(in srgb, var(--store-primary) 35%, white);
+  --brand-300: color-mix(in srgb, var(--store-primary) 60%, white);
+  --brand-400: color-mix(in srgb, var(--store-primary) 80%, white);
+  --brand-500: var(--store-primary);
+  --brand-600: color-mix(in srgb, var(--store-primary) 85%, black);
+  --brand-700: color-mix(in srgb, var(--store-primary) 70%, black);
+  --brand-800: color-mix(in srgb, var(--store-primary) 55%, black);
+  --brand-900: color-mix(in srgb, var(--store-primary) 40%, black);
+  --ink-700: color-mix(in srgb, var(--store-secondary) 90%, white);
+  --ink-800: color-mix(in srgb, var(--store-secondary) 95%, black);
+  --ink-900: var(--store-secondary);
+  --ink-950: color-mix(in srgb, var(--store-secondary) 80%, black);
+}
+.store-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 330px;
+}
+.store-brand-mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--brand-400);
+  color: var(--ink-900);
+  font-size: 24px;
+  font-weight: 700;
+}
+.store-brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.store-brand-name {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .store-brand {
+    max-width: 205px;
+    gap: 8px;
+  }
+  .store-brand-mark {
+    width: 34px;
+    height: 34px;
+  }
+  .store-brand-name {
+    font-size: 14px;
+  }
+  .store-hero h1 {
+    font-size: 32px;
+  }
+}
+
+.store-brand-mark[data-image="true"] {
+  width: 60px;
+  height: 80px;
+  border-radius: 0;
+  background: transparent;
+}
+.store-hero .hero-kicker,
+.store-hero .hero-trust {
+  color: var(--store-accent);
+}
+.store-hero .hero-copy {
+  max-width: 680px;
+}
+@media (max-width: 640px) {
+  .store-brand-mark[data-image="true"] {
+    width: 48px;
+    height: 64px;
+  }
+  .store-hero {
+    min-height: 430px;
+  }
+  .store-hero .hero-copy {
+    padding-block: 30px;
   }
 }

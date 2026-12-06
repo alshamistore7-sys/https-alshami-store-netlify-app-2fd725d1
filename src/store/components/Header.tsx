@@ -3,10 +3,12 @@ import { useEffect, useState } from "react";
 import { Search, ShoppingBag, Heart, User as UserIcon, Menu, X, Phone, LogOut } from "lucide-react";
 import { useShop } from "@/store/context/ShopContext";
 import { categories } from "@/store/data/catalog";
+import { StoreBrand } from "./StoreBrand";
 import { Link } from "./Link";
 
 export function Header({ onSearch }: { onSearch: (query: string) => void }) {
-  const { cartCount, favorites, user, signOut } = useShop();
+  const { cartCount, favorites, user, signOut, profile, currency, setCurrency, currencies } =
+    useShop();
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -26,6 +28,7 @@ export function Header({ onSearch }: { onSearch: (query: string) => void }) {
   const navItems = [
     { label: "الرئيسية", to: "/" },
     { label: "جميع المنتجات", to: "/category/all" },
+    { label: "من نحن", to: "/about" },
     ...categories.map((c) => ({ label: c.name, to: `/category/${c.id}` })),
   ];
 
@@ -59,13 +62,12 @@ export function Header({ onSearch }: { onSearch: (query: string) => void }) {
           {menuOpen ? <X size={22} /> : <Menu size={22} />}
         </Button>
 
-        <Link to="/" onClick={() => setMenuOpen(false)} className="flex items-center gap-2">
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 font-display text-xl font-bold text-ink-900 shadow-gold">
-            ع
-          </span>
-          <span className="font-display text-2xl font-bold leading-none">
-            دار <span className="text-gradient-gold">العنبر</span>
-          </span>
+        <Link
+          to="/"
+          onClick={() => setMenuOpen(false)}
+          className="flex min-w-0 flex-1 items-center gap-2 md:flex-none"
+        >
+          <StoreBrand />
         </Link>
 
         <form onSubmit={submitSearch} className="relative mx-auto hidden w-full max-w-xl md:block">
@@ -141,6 +143,22 @@ export function Header({ onSearch }: { onSearch: (query: string) => void }) {
         </div>
       </div>
 
+      <div className="container-shop flex justify-end pb-2">
+        <select
+          aria-label="عملة المتجر"
+          className="rounded border bg-card px-2 py-1 text-xs"
+          value={currency}
+          onChange={(e) => setCurrency(e.target.value)}
+        >
+          {currencies.items
+            .filter((c) => c.enabled)
+            .map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.label} ({c.code})
+              </option>
+            ))}
+        </select>
+      </div>
       <nav className="container-shop hidden pb-2 lg:block">
         <ul className="flex items-center gap-6 text-sm font-bold text-ink-900">
           {navItems.map((item) => (
@@ -153,10 +171,14 @@ export function Header({ onSearch }: { onSearch: (query: string) => void }) {
               </Link>
             </li>
           ))}
-          <li className="mr-auto flex items-center gap-2 text-brand-700" dir="ltr">
-            <Phone size={14} />
-            <span className="font-bold">+966 55 000 0000</span>
-          </li>
+          {profile.phone && (
+            <li className="mr-auto flex items-center gap-2 text-brand-700" dir="ltr">
+              <Phone size={14} />
+              <a href={`tel:${profile.phone.replace(/[^+\d]/g, "")}`} className="font-bold">
+                {profile.phone}
+              </a>
+            </li>
+          )}
         </ul>
       </nav>
 
