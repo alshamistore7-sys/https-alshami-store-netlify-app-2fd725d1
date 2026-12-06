@@ -31,7 +31,10 @@ function productFromRow(row: ProductRow): Product {
     isNew: row.is_new ?? false,
     isBestSeller: row.is_best_seller ?? false,
     isFeatured: row.is_featured ?? false,
-    variants: (row.variants as unknown as ProductVariant[]) ?? [],
+    variants: ((row.variants as unknown as ProductVariant[]) ?? []).map((v) => ({
+      ...v,
+      image: v.image ?? seed?.variants?.find((s) => s.id === v.id)?.image,
+    })),
   };
 }
 export async function dbFetchProducts(): Promise<Product[]> {
@@ -50,30 +53,28 @@ export const productQuery = queryOptions({
   staleTime: 30_000,
 });
 export async function dbUpsertProduct(p: Product) {
-  const { error } = await supabase
-    .from("products")
-    .upsert({
-      id: p.id,
-      name: p.name,
-      brand: p.brand,
-      category: p.category,
-      price: p.price,
-      cost_price: p.costPrice ?? 0,
-      old_price: p.oldPrice ?? null,
-      stock: p.stock ?? 99,
-      sku: p.sku ?? null,
-      images: p.images,
-      notes: p.notes,
-      variants: JSON.parse(JSON.stringify(p.variants ?? [])) as NonNullable<Json>,
-      size_label: p.size,
-      description: p.description,
-      in_stock: p.inStock,
-      is_new: p.isNew ?? false,
-      is_best_seller: p.isBestSeller ?? false,
-      is_featured: p.isFeatured ?? false,
-      rating: p.rating,
-      reviews_count: p.reviewsCount,
-    });
+  const { error } = await supabase.from("products").upsert({
+    id: p.id,
+    name: p.name,
+    brand: p.brand,
+    category: p.category,
+    price: p.price,
+    cost_price: p.costPrice ?? 0,
+    old_price: p.oldPrice ?? null,
+    stock: p.stock ?? 99,
+    sku: p.sku ?? null,
+    images: p.images,
+    notes: p.notes,
+    variants: JSON.parse(JSON.stringify(p.variants ?? [])) as NonNullable<Json>,
+    size_label: p.size,
+    description: p.description,
+    in_stock: p.inStock,
+    is_new: p.isNew ?? false,
+    is_best_seller: p.isBestSeller ?? false,
+    is_featured: p.isFeatured ?? false,
+    rating: p.rating,
+    reviews_count: p.reviewsCount,
+  });
   return !error;
 }
 export async function dbDeleteProduct(id: string) {
@@ -82,8 +83,13 @@ export async function dbDeleteProduct(id: string) {
 type RawOrder = Database["public"]["Tables"]["orders"]["Row"] & {
   order_items: Database["public"]["Tables"]["order_items"]["Row"][];
 };
-export type DbOrderRecord = Omit<RawOrder, 'status'|'created_at'> & {status:string;created_at:string};
-function normalizeOrder(o:RawOrder):DbOrderRecord {return {...o,status:o.status ?? 'pending',created_at:o.created_at ?? ''};}
+export type DbOrderRecord = Omit<RawOrder, "status" | "created_at"> & {
+  status: string;
+  created_at: string;
+};
+function normalizeOrder(o: RawOrder): DbOrderRecord {
+  return { ...o, status: o.status ?? "pending", created_at: o.created_at ?? "" };
+}
 export async function dbFetchOrders(): Promise<DbOrderRecord[]> {
   const { data, error } = await supabase
     .from("orders")

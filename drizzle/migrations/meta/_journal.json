@@ -15,6 +15,13 @@
       "when": 1796588442734,
       "tag": "0001_secure_store_checkout",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796588892955,
+      "tag": "0002_checkout_variant_validation",
+      "breakpoints": true
     }
   ]
 }

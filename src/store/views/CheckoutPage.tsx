@@ -117,6 +117,7 @@ export function CheckoutPage() {
       setError("تعذر حفظ الطلب، حاول مرة أخرى");
       return;
     }
+    window.scrollTo({ top: 0, behavior: "instant" });
     clearCart();
     setOrderId(result.orderNumber);
     showToast("تم حفظ طلبك بنجاح");

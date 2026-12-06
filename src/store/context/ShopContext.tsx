@@ -3,7 +3,7 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { CartItem, Product, User } from "@/store/types";
 import { productQuery, dbUpsertProduct, dbDeleteProduct, dbFetchSettings } from "@/store/lib/db";
-import { effectivePrice } from "@/store/lib/variants";
+import { effectivePrice, findVariant } from "@/store/lib/variants";
 import { formatPriceIn, type CurrencyCode } from "@/store/lib/currency";
 
 function useShopState() {
@@ -91,7 +91,7 @@ function useShopState() {
     if (!product?.inStock) return;
     setCart((prev) => {
       const found = prev.find((i) => i.productId === productId && i.variantId === variantId);
-      const max = product.variants?.find((v) => v.id === variantId)?.stock ?? product.stock ?? 99;
+      const max = findVariant(product, variantId)?.stock ?? product.stock ?? 99;
       if (found)
         return prev.map((i) =>
           i === found ? { ...i, quantity: Math.min(max, i.quantity + quantity) } : i,
@@ -110,7 +110,7 @@ function useShopState() {
       return;
     }
     const p = products.find((p) => p.id === productId);
-    const max = p?.variants?.find((v) => v.id === variantId)?.stock ?? p?.stock ?? 99;
+    const max = p ? (findVariant(p, variantId)?.stock ?? p.stock ?? 99) : 0;
     setCart((prev) =>
       prev.map((i) =>
         i.productId === productId && i.variantId === variantId

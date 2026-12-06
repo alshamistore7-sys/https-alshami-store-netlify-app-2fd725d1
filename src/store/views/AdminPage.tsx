@@ -695,7 +695,7 @@ function MarketingSection() {
     <div className="card-shop mx-auto flex max-w-xl flex-col gap-5 p-6">
       <h3 className="text-xl font-bold">التسويق والإعلانات</h3>
       <p className="text-sm text-ink-700/70">
-        أدخل معرفات التتبع لتشغيل القياس. تُحفظ في قاعدة البيانات ولا تُعرض للعملاء.
+        معرّفات التسويق محفوظة؛ التتبع التلقائي لم يكن موصولاً في الملف المرفق.
       </p>
       <label className="flex flex-col gap-2 text-sm font-semibold">
         Meta Pixel ID
@@ -719,10 +719,6 @@ function MarketingSection() {
           placeholder="G-XXXXXXX"
         />
       </label>
-      <div className="rounded-2xl bg-muted/60 p-4 text-xs leading-relaxed text-ink-700/80">
-        الأحداث المتتبعة تلقائياً: مشاهدة المنتج (ViewContent)، إضافة للسلة (AddToCart)، بدء الإتمام
-        (InitiateCheckout)، شراء ناجح (Purchase) — بمجرد إدخال Pixel ID صحيح.
-      </div>
       <Button variant="unstyled" size="unstyled" type="button" onClick={save} className="btn-gold">
         <Save size={16} />
         حفظ الإعدادات
@@ -943,7 +939,7 @@ function SettingsSection({ price }: { price: (n: number) => string }) {
       </div>
       <div className="flex items-center justify-between rounded-2xl bg-muted/60 p-4">
         <span className="font-bold">مفاتيح الخدمات الخارجية</span>
-        <span className="font-bold text-success">محمية على الخادم</span>
+        <span className="font-bold text-muted-foreground">لم تُرفق مفاتيح خارجية</span>
       </div>
       <div className="flex items-center justify-between rounded-2xl bg-muted/60 p-4">
         <span className="font-bold">عرض الأسعار الحالي</span>

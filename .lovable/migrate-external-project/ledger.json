@@ -5,15 +5,15 @@
       "capability": "code",
       "source": "React 18 / Vite hash navigation",
       "outcome": "migrate",
-      "status": "in_progress",
-      "next_action": "Convert to TanStack file routes"
+      "status": "implemented",
+      "next_action": "Source storefront and 15 content routes recreated; source AdminProductsSection/AdminBackupSection were missing and reconstructed"
     },
     {
       "capability": "schema",
       "source": "7 SQL tables",
       "outcome": "migrate",
-      "status": "pending",
-      "next_action": "Provision Cloud and recreate secure schema"
+      "status": "verified",
+      "next_action": "Cloud schema and atomic checkout applied; catalog examples only"
     },
     {
       "capability": "records",
@@ -33,22 +33,22 @@
       "capability": "authorization",
       "source": "admin_roles; owner/staff",
       "outcome": "migrate",
-      "status": "pending",
-      "next_action": "Enforce server-controlled roles"
+      "status": "verified",
+      "next_action": "Admin CRUD and non-admin denial verified; real administrator awaits email/account"
     },
     {
       "capability": "uploaded file bytes",
       "source": "No bundled uploads; Pexels URLs",
       "outcome": "preserve",
-      "status": "pending",
-      "next_action": "Import referenced images through assets"
+      "status": "verified",
+      "next_action": "All 27 referenced images imported to project assets; historical uploaded files await export"
     },
     {
       "capability": "external providers",
       "source": "WhatsApp links; no live card provider",
       "outcome": "preserve",
       "status": "pending",
-      "next_action": "Inspect settings call sites and preserve links"
+      "next_action": "Source only stores marketing and WhatsApp settings; no live analytics or WhatsApp automation call sites; provide existing IDs/number to verify links; card payment remains disabled as in source"
     },
     {
       "capability": "public endpoints",
@@ -62,7 +62,7 @@
       "source": "Source auth callback only",
       "outcome": "replace",
       "status": "pending",
-      "next_action": "Cloud email verification and password setup"
+      "next_action": "Cloud email confirmation/reset setup implemented; email ownership and first-password flow await real user interaction"
     },
     {
       "capability": "webhooks",
@@ -82,8 +82,8 @@
       "capability": "secrets",
       "source": "Source database URL and anon key only",
       "outcome": "replace",
-      "status": "pending",
-      "next_action": "Use Cloud generated client"
+      "status": "verified",
+      "next_action": "Old auth/database client replaced by generated Cloud client; no old keys copied"
     },
     {
       "capability": "cutover",
@@ -96,8 +96,29 @@
       "capability": "verification",
       "source": "No checks yet",
       "outcome": "verify",
-      "status": "pending",
-      "next_action": "Browser routes, checkout persistence, authentication and isolation"
+      "status": "partial",
+      "next_action": "Desktop/mobile, product variants, checkout readback, profile writes, admin CRUD, non-admin denial and guest privacy tested; seven tests pass; imported auth and providers pending"
     }
-  ]
+  ],
+  "source_summary": {
+    "stack": "React 18, Vite, Tailwind 3; migrated to React 19, TanStack Start, Tailwind 4",
+    "tables": [
+      "products",
+      "orders",
+      "order_items",
+      "customers",
+      "admin_roles",
+      "notifications",
+      "app_settings"
+    ],
+    "bundled_records": "12 demo catalog products, no customer or order export",
+    "source_dependencies": "Unused Netlify database/functions/identity and Drizzle packages; missing @supabase/supabase-js dependency",
+    "warnings": [
+      "Missing AdminProductsSection and AdminBackupSection source files",
+      "Source login and checkout were simulations",
+      "Source analytics and automated WhatsApp claims have no sending/tracking implementation",
+      "Source account and admin pages were not wired in App router",
+      "Phone and address are sample source contact details"
+    ]
+  }
 }

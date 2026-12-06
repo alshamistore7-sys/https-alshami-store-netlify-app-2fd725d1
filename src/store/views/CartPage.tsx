@@ -3,9 +3,10 @@ import { Minus, Plus, Trash2, ShoppingBag, ArrowLeft } from "lucide-react";
 import { Link } from "@/store/components/Link";
 import { formatPrice, useShop } from "@/store/context/ShopContext";
 import { findVariant } from "@/store/lib/variants";
+import { shippingCost } from "@/store/lib/rules";
 
-export const SHIPPING_FREE_THRESHOLD = 300;
-export const SHIPPING_COST = 25;
+export { SHIPPING_FREE_THRESHOLD, SHIPPING_COST } from "@/store/lib/rules";
+import { SHIPPING_FREE_THRESHOLD } from "@/store/lib/rules";
 
 export function CartPage({ onCheckout }: { onCheckout: () => void }) {
   const { cart, products, setQuantity, removeFromCart, cartTotal, user } = useShop();
@@ -15,7 +16,7 @@ export function CartPage({ onCheckout }: { onCheckout: () => void }) {
       Boolean(x.product),
     );
 
-  const shipping = cartTotal >= SHIPPING_FREE_THRESHOLD || cartTotal === 0 ? 0 : SHIPPING_COST;
+  const shipping = shippingCost(cartTotal);
 
   if (items.length === 0) {
     return (
@@ -48,7 +49,7 @@ export function CartPage({ onCheckout }: { onCheckout: () => void }) {
             return (
               <div
                 key={`${product.id}-${item.variantId ?? "base"}`}
-                className="card-shop flex items-center gap-4 p-4"
+                className="cart-row card-shop flex items-center gap-4 p-4"
               >
                 <Link
                   to={`/product/${product.id}`}

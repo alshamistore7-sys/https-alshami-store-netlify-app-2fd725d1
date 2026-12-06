@@ -170,9 +170,11 @@ export function MyOrdersPage() {
           {orders.map((o) => (
             <div key={o.id} className="card-shop p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <span className="font-extrabold text-brand-700">#{o.order_number}</span>
-                  <span className="mr-3 text-sm text-ink-700/70">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span dir="ltr" className="break-all font-extrabold text-brand-700">
+                    #{o.order_number}
+                  </span>
+                  <span className="text-sm text-ink-700/70">
                     {new Date(o.created_at).toLocaleDateString("ar", { dateStyle: "medium" })}
                   </span>
                 </div>
@@ -252,6 +254,7 @@ export function AccountPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    setName(user?.name ?? "");
     if (user?.email && supabase) {
       supabase
         .from("customers")
@@ -330,7 +333,7 @@ export function AccountPage() {
               <div className="text-xs font-semibold text-ink-700">المفضلة</div>
             </Link>
             <Link
-              to="/orders"
+              to="/cart"
               className="rounded-2xl bg-muted p-4 transition-colors hover:bg-brand-100"
             >
               <div className="text-2xl font-extrabold text-brand-700">{cartCount}</div>

@@ -53,7 +53,7 @@ export function ProductCard({ product }: { product: Product }) {
           showToast(fav ? "تمت الإزالة من المفضلة" : "أُضيف إلى المفضلة");
         }}
         aria-label={fav ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}
-        className="absolute left-3 bottom-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-card/90 text-ink-900 shadow-card backdrop-blur transition-all duration-300 hover:scale-110 hover:text-destructive"
+        className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-card/90 text-ink-900 shadow-card backdrop-blur transition-all duration-300 hover:scale-110 hover:text-destructive"
       >
         {fav ? <CheckCircle2 size={18} className="text-destructive" /> : <HeartIcon />}
       </Button>
@@ -129,7 +129,7 @@ function HeartIcon() {
 
 export function Toast({ message, onClose }: { message: string; onClose: () => void }) {
   return (
-    <div className="fixed bottom-6 right-1/2 z-[60] flex translate-x-1/2 items-center gap-3 rounded-2xl bg-ink-900 px-5 py-3 text-sm font-bold text-brand-200 shadow-lift animate-fadeUp">
+    <div className="toast-shop fixed bottom-6 right-1/2 z-[60] flex translate-x-1/2 items-center gap-3 rounded-2xl bg-ink-900 px-5 py-3 text-sm font-bold text-brand-200 shadow-lift animate-fadeUp">
       <CheckCircle2 size={18} className="text-brand-400" />
       {message}
       <Button

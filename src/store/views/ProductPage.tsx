@@ -23,8 +23,9 @@ export function ProductPage({ product }: { product: Product }) {
   const colorVariants = useMemo(() => availableVariants(product, "color"), [product]);
   const [selectedSize, setSelectedSize] = useState<string | undefined>(sizeVariants[0]?.id);
   const [selectedColor, setSelectedColor] = useState<string | undefined>(colorVariants[0]?.id);
-  const chosen = findVariant(product, selectedSize ?? selectedColor);
-  const price = effectivePrice(product, selectedSize ?? selectedColor);
+  const variantId = [selectedSize, selectedColor].filter(Boolean).join("|") || undefined;
+  const chosen = findVariant(product, variantId);
+  const price = effectivePrice(product, variantId);
   const variantImage = chosen?.image;
   const galleryImages = variantImage
     ? [variantImage, ...product.images.filter((i) => i !== variantImage)]
@@ -201,7 +202,7 @@ export function ProductPage({ product }: { product: Product }) {
             ))}
           </div>
 
-          <div className="mt-2 flex items-center gap-4">
+          <div className="mt-2 flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1 rounded-full border border-ink-100 bg-card p-1 shadow-sm">
               <Button
                 variant="unstyled"
@@ -232,7 +233,7 @@ export function ProductPage({ product }: { product: Product }) {
               type="button"
               disabled={!product.inStock}
               onClick={() => {
-                addToCart(product.id, quantity, selectedSize ?? selectedColor);
+                addToCart(product.id, quantity, variantId);
                 showToast("أُضيف المنتج إلى السلة");
               }}
               className="btn-gold flex-1"

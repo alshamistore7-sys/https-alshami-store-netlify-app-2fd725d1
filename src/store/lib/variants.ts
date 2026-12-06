@@ -2,7 +2,18 @@ import type { Product, ProductVariant } from "@/store/types";
 
 export function findVariant(product: Product, variantId?: string): ProductVariant | undefined {
   if (!variantId) return undefined;
-  return product.variants?.find((v) => v.id === variantId);
+  const ids = variantId.split("|");
+  const primary = product.variants?.find((v) => v.id === ids[0]);
+  const color = product.variants?.find((v) => v.id === ids[1]);
+  if (!primary) return undefined;
+  return color
+    ? {
+        ...primary,
+        label: primary.label + " / " + color.label,
+        image: color.image ?? primary.image,
+        stock: Math.min(primary.stock, color.stock),
+      }
+    : primary;
 }
 
 export function effectivePrice(product: Product, variantId?: string): number {
