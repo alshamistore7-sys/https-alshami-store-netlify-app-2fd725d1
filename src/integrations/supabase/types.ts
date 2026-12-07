@@ -33,6 +33,205 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: number
+          new_data: Json | null
+          old_data: Json | null
+          row_id: string | null
+          table_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: never
+          new_data?: Json | null
+          old_data?: Json | null
+          row_id?: string | null
+          table_name: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: never
+          new_data?: Json | null
+          old_data?: Json | null
+          row_id?: string | null
+          table_name?: string
+        }
+        Relationships: []
+      }
+      banners: {
+        Row: {
+          created_at: string | null
+          ends_at: string | null
+          id: string
+          image: string | null
+          is_visible: boolean
+          link: string | null
+          placement: string
+          sort_order: number
+          starts_at: string | null
+          subtitle: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          ends_at?: string | null
+          id?: string
+          image?: string | null
+          is_visible?: boolean
+          link?: string | null
+          placement?: string
+          sort_order?: number
+          starts_at?: string | null
+          subtitle?: string | null
+          title: string
+        }
+        Update: {
+          created_at?: string | null
+          ends_at?: string | null
+          id?: string
+          image?: string | null
+          is_visible?: boolean
+          link?: string | null
+          placement?: string
+          sort_order?: number
+          starts_at?: string | null
+          subtitle?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
+      brands: {
+        Row: {
+          created_at: string | null
+          id: string
+          image: string | null
+          is_visible: boolean
+          name: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          id?: string
+          image?: string | null
+          is_visible?: boolean
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          image?: string | null
+          is_visible?: boolean
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      categories: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          image: string | null
+          is_visible: boolean
+          name: string
+          parent_id: string | null
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          image?: string | null
+          is_visible?: boolean
+          name: string
+          parent_id?: string | null
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          image?: string | null
+          is_visible?: boolean
+          name?: string
+          parent_id?: string | null
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coupons: {
+        Row: {
+          category_ids: string[]
+          code: string
+          created_at: string | null
+          discount_type: string
+          ends_at: string | null
+          id: string
+          is_visible: boolean
+          max_uses: number | null
+          min_subtotal: number
+          product_ids: string[]
+          starts_at: string | null
+          title: string | null
+          used_count: number
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          category_ids?: string[]
+          code: string
+          created_at?: string | null
+          discount_type?: string
+          ends_at?: string | null
+          id?: string
+          is_visible?: boolean
+          max_uses?: number | null
+          min_subtotal?: number
+          product_ids?: string[]
+          starts_at?: string | null
+          title?: string | null
+          used_count?: number
+          value: number
+        }
+        Update: {
+          category_ids?: string[]
+          code?: string
+          created_at?: string | null
+          discount_type?: string
+          ends_at?: string | null
+          id?: string
+          is_visible?: boolean
+          max_uses?: number | null
+          min_subtotal?: number
+          product_ids?: string[]
+          starts_at?: string | null
+          title?: string | null
+          used_count?: number
+          value?: number
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           avatar_url: string | null
@@ -69,6 +268,51 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      delivery_zones: {
+        Row: {
+          created_at: string | null
+          eta: string | null
+          fee: number | null
+          id: string
+          is_visible: boolean
+          level: string
+          name: string
+          parent_id: string | null
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          eta?: string | null
+          fee?: number | null
+          id?: string
+          is_visible?: boolean
+          level: string
+          name: string
+          parent_id?: string | null
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string | null
+          eta?: string | null
+          fee?: number | null
+          id?: string
+          is_visible?: boolean
+          level?: string
+          name?: string
+          parent_id?: string | null
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_zones_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_zones"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       migration_identities: {
         Row: {
@@ -132,6 +376,42 @@ export type Database = {
         }
         Relationships: []
       }
+      order_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          id: number
+          note: string | null
+          order_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          id?: never
+          note?: string | null
+          order_id: string
+          status: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          id?: never
+          note?: string | null
+          order_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           created_at: string | null
@@ -191,18 +471,22 @@ export type Database = {
         Row: {
           address: string
           city: string
+          coupon_code: string | null
           created_at: string | null
           currency: string | null
           customer_email: string | null
           customer_name: string
           customer_phone: string
+          discount: number
           exchange_rate: number | null
           id: string
           idempotency_key: string | null
           notes: string | null
           order_number: string
           original_user_id: string | null
+          payment_label: string | null
           payment_method: string | null
+          payment_method_id: string | null
           shipping: number
           status: string | null
           subtotal: number
@@ -210,23 +494,29 @@ export type Database = {
           total_cost: number | null
           updated_at: string | null
           user_id: string | null
+          zone_id: string | null
+          zone_path: string | null
         }
         ComputedFields: never
         Insert: {
           address: string
           city: string
+          coupon_code?: string | null
           created_at?: string | null
           currency?: string | null
           customer_email?: string | null
           customer_name: string
           customer_phone: string
+          discount?: number
           exchange_rate?: number | null
           id?: string
           idempotency_key?: string | null
           notes?: string | null
           order_number: string
           original_user_id?: string | null
+          payment_label?: string | null
           payment_method?: string | null
+          payment_method_id?: string | null
           shipping: number
           status?: string | null
           subtotal: number
@@ -234,22 +524,28 @@ export type Database = {
           total_cost?: number | null
           updated_at?: string | null
           user_id?: string | null
+          zone_id?: string | null
+          zone_path?: string | null
         }
         Update: {
           address?: string
           city?: string
+          coupon_code?: string | null
           created_at?: string | null
           currency?: string | null
           customer_email?: string | null
           customer_name?: string
           customer_phone?: string
+          discount?: number
           exchange_rate?: number | null
           id?: string
           idempotency_key?: string | null
           notes?: string | null
           order_number?: string
           original_user_id?: string | null
+          payment_label?: string | null
           payment_method?: string | null
+          payment_method_id?: string | null
           shipping?: number
           status?: string | null
           subtotal?: number
@@ -257,6 +553,79 @@ export type Database = {
           total_cost?: number | null
           updated_at?: string | null
           user_id?: string | null
+          zone_id?: string | null
+          zone_path?: string | null
+        }
+        Relationships: []
+      }
+      payment_methods: {
+        Row: {
+          account_details: string | null
+          created_at: string | null
+          description: string | null
+          id: string
+          instructions: string | null
+          is_visible: boolean
+          kind: string
+          logo: string | null
+          name: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          account_details?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          instructions?: string | null
+          is_visible?: boolean
+          kind?: string
+          logo?: string | null
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          account_details?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          instructions?: string | null
+          is_visible?: boolean
+          kind?: string
+          logo?: string | null
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      product_options: {
+        Row: {
+          color_hex: string | null
+          created_at: string | null
+          id: string
+          is_visible: boolean
+          kind: string
+          label: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          color_hex?: string | null
+          created_at?: string | null
+          id?: string
+          is_visible?: boolean
+          kind: string
+          label: string
+          sort_order?: number
+        }
+        Update: {
+          color_hex?: string | null
+          created_at?: string | null
+          id?: string
+          is_visible?: boolean
+          kind?: string
+          label?: string
+          sort_order?: number
         }
         Relationships: []
       }
@@ -264,6 +633,7 @@ export type Database = {
         Row: {
           barcode: string | null
           brand: string | null
+          brand_id: string | null
           category: string
           cost_price: number | null
           created_at: string | null
@@ -275,6 +645,7 @@ export type Database = {
           is_best_seller: boolean | null
           is_featured: boolean | null
           is_new: boolean | null
+          is_recommended: boolean
           name: string
           notes: NonNullable<Json>
           old_price: number | null
@@ -284,6 +655,7 @@ export type Database = {
           size_label: string | null
           sku: string | null
           stock: number | null
+          subcategory_id: string | null
           updated_at: string | null
           variants: NonNullable<Json>
         }
@@ -291,6 +663,7 @@ export type Database = {
         Insert: {
           barcode?: string | null
           brand?: string | null
+          brand_id?: string | null
           category: string
           cost_price?: number | null
           created_at?: string | null
@@ -302,6 +675,7 @@ export type Database = {
           is_best_seller?: boolean | null
           is_featured?: boolean | null
           is_new?: boolean | null
+          is_recommended?: boolean
           name: string
           notes?: NonNullable<Json>
           old_price?: number | null
@@ -311,12 +685,14 @@ export type Database = {
           size_label?: string | null
           sku?: string | null
           stock?: number | null
+          subcategory_id?: string | null
           updated_at?: string | null
           variants?: NonNullable<Json>
         }
         Update: {
           barcode?: string | null
           brand?: string | null
+          brand_id?: string | null
           category?: string
           cost_price?: number | null
           created_at?: string | null
@@ -328,6 +704,7 @@ export type Database = {
           is_best_seller?: boolean | null
           is_featured?: boolean | null
           is_new?: boolean | null
+          is_recommended?: boolean
           name?: string
           notes?: NonNullable<Json>
           old_price?: number | null
@@ -337,8 +714,73 @@ export type Database = {
           size_label?: string | null
           sku?: string | null
           stock?: number | null
+          subcategory_id?: string | null
           updated_at?: string | null
           variants?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      reviews: {
+        Row: {
+          author_name: string
+          comment: string
+          created_at: string | null
+          id: string
+          product_id: string | null
+          rating: number
+          reply: string | null
+          status: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_name: string
+          comment?: string
+          created_at?: string | null
+          id?: string
+          product_id?: string | null
+          rating: number
+          reply?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          author_name?: string
+          comment?: string
+          created_at?: string | null
+          id?: string
+          product_id?: string | null
+          rating?: number
+          reply?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_permissions: {
+        Row: {
+          can_edit: boolean
+          section: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          can_edit?: boolean
+          section: string
+          user_id: string
+        }
+        Update: {
+          can_edit?: boolean
+          section?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -363,13 +805,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_list_team: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_role: { Args: Record<PropertyKey, never>; Returns: string }
+      admin_set_member: {
+        Args: { member_email: string; new_role: string; perms: Json }
+        Returns: undefined
+      }
+      can_edit: { Args: { section: string }; Returns: boolean }
+      can_view: { Args: { section: string }; Returns: boolean }
+      coupon_discount: {
+        Args: { coupon_code: string; lines: Json }
+        Returns: Json
+      }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       link_imported_identity: {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
       place_order: { Args: { input: Json }; Returns: Json }
+      preview_coupon: {
+        Args: { coupon_code: string; items: Json }
+        Returns: Json
+      }
       track_order: { Args: { number: string; phone: string }; Returns: Json }
+      zone_fee: { Args: { zone: string }; Returns: Json }
     }
     Enums: {
       [_ in never]: never
