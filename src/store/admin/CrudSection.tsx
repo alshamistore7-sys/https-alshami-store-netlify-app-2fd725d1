@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ImageUploader } from "@/store/components/ImageUploader";
 import { useShop } from "@/store/context/ShopContext";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAdminEdit } from "./AccessContext";
 
 export type Row = Record<string, unknown> & { id: string };
 export type Field = {
@@ -49,6 +50,7 @@ const toLocal = (v: unknown) => (typeof v === "string" && v ? new Date(v).toISOS
 export function CrudSection({ config, extraTop }: { config: CrudConfig; extraTop?: React.ReactNode }) {
   const { showToast } = useShop();
   const client = useQueryClient();
+  const readOnly = config.readOnly || !useAdminEdit();
   const [rows, setRows] = useState<Row[]>([]);
   const [draft, setDraft] = useState<Record<string, unknown> | null>(null);
   const [busy, setBusy] = useState(false);
@@ -116,7 +118,7 @@ export function CrudSection({ config, extraTop }: { config: CrudConfig; extraTop
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold">{config.title}</h2>
-        {!config.readOnly && !config.editOnly && (
+        {!readOnly && !config.editOnly && (
           <Button variant="shop" size="unstyled" onClick={() => { setEditingId(null); setDraft({ ...config.defaults, ...(config.sortable === false ? {} : { sort_order: rows.length }) }); }}>
             <Plus />
             إضافة
@@ -182,7 +184,9 @@ export function CrudSection({ config, extraTop }: { config: CrudConfig; extraTop
                 {config.sub && <div className="truncate text-xs text-ink-700/70">{config.sub(r)}</div>}
               </div>
             </div>
-            {!config.readOnly && (
+            <div className="flex shrink-0 items-center">
+            {config.onOpen && <Button variant="outline" size="sm" onClick={() => config.onOpen?.(r)}>{config.openLabel ?? "فتح"}</Button>}
+            {!readOnly && (
               <div className="flex shrink-0 items-center">
                 {config.sortable !== false && (
                   <>
@@ -195,11 +199,11 @@ export function CrudSection({ config, extraTop }: { config: CrudConfig; extraTop
                     {r[vis] ? <Eye /> : <EyeOff />}
                   </Button>
                 )}
-                {config.onOpen && <Button variant="outline" size="sm" onClick={() => config.onOpen?.(r)}>{config.openLabel ?? "فتح"}</Button>}
                 <Button variant="ghost" size="icon" aria-label={`تعديل ${config.display(r)}`} onClick={() => { setEditingId(r.id); setDraft(r); }}><Pencil /></Button>
                 <Button variant="ghost" size="icon" className="text-destructive" aria-label={`حذف ${config.display(r)}`} onClick={() => void remove(r)}><Trash2 /></Button>
               </div>
             )}
+            </div>
           </div>
         ))}
       </div>

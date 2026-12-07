@@ -35,6 +35,9 @@ export function ProductPage({ product }: { product: Product }) {
   const category = categories.find((c) => c.id === product.category);
   const fav = isFavorite(product.id);
   const oldPrice = product.oldPrice && product.oldPrice > price ? product.oldPrice : undefined;
+  const optionsReady = !(product.variants ?? []).some((v) => v.type === "size") || Boolean(selectedSize);
+  const colorsReady = !(product.variants ?? []).some((v) => v.type === "color") || Boolean(selectedColor);
+  const maxQuantity = Math.min(99, product.stock ?? 0, chosen?.stock ?? product.stock ?? 0);
 
   const pickVariant = (id: string) => {
     if (colorVariants.some((v) => v.id === id)) {
@@ -219,7 +222,7 @@ export function ProductPage({ product }: { product: Product }) {
                 variant="unstyled"
                 size="unstyled"
                 type="button"
-                onClick={() => setQuantity((q) => Math.min(99, q + 1))}
+                onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
                 className="grid h-10 w-10 place-items-center rounded-full text-ink-900 transition-colors hover:bg-muted"
                 aria-label="زيادة الكمية"
               >
@@ -231,7 +234,7 @@ export function ProductPage({ product }: { product: Product }) {
               variant="unstyled"
               size="unstyled"
               type="button"
-              disabled={!product.inStock}
+              disabled={!product.inStock || !optionsReady || !colorsReady || maxQuantity < 1}
               onClick={() => {
                 addToCart(product.id, quantity, variantId);
                 showToast("أُضيف المنتج إلى السلة");

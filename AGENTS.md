@@ -38,3 +38,6 @@ use the editor.
 - Keep legacy-to-Cloud identity mapping private and link only one verified email match; this preserves ownership without trusting client identity claims.
 - Load public identity and currency settings through a shared query and validate writes in the database; this keeps storefront/admin settings consistent without exposing private settings.
 - Preserve SAR as the accounting reference for existing catalog/order amounts; configurable currencies change display and checkout exchange rates, not historical prices.
+- Fetch public catalog content through a publishable-key server function with explicit safe projections; this keeps SSR independent of browser sessions.
+- Use Cloud's native full export and snapshot recovery for complete database/auth backups, and separate Storage downloads; table CSVs are not restorable full backups.
+- Administrative UI permissions mirror database roles for display only; database policies and atomic checkout remain the authorization boundary.

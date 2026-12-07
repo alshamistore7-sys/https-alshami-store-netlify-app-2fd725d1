@@ -3,6 +3,7 @@ import { X, Star, CheckCircle2 } from "lucide-react";
 import type { Product } from "@/store/types";
 import { useShop } from "@/store/context/ShopContext";
 import { Link } from "./Link";
+import { useRouter } from "@tanstack/react-router";
 
 export function StarRating({ rating, size = 16 }: { rating: number; size?: number }) {
   return (
@@ -23,6 +24,7 @@ export function StarRating({ rating, size = 16 }: { rating: number; size?: numbe
 export function ProductCard({ product }: { product: Product }) {
   const { addToCart, toggleFavorite, isFavorite, showToast, price: formatPrice } = useShop();
   const fav = isFavorite(product.id);
+  const router = useRouter();
 
   return (
     <article className="card-shop group relative flex flex-col overflow-hidden hover:-translate-y-1.5 hover:shadow-lift">
@@ -37,7 +39,7 @@ export function ProductCard({ product }: { product: Product }) {
             الأكثر مبيعاً
           </span>
         )}
-        {product.oldPrice && (
+        {product.oldPrice && product.oldPrice > product.price && (
           <span className="rounded-full bg-destructive px-3 py-1 text-[11px] font-bold text-primary-foreground">
             خصم {Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)}%
           </span>
@@ -97,12 +99,13 @@ export function ProductCard({ product }: { product: Product }) {
             type="button"
             disabled={!product.inStock}
             onClick={() => {
+              if (product.variants?.length) { void router.navigate({ to: "/product/$productId", params: { productId: product.id } }); return; }
               addToCart(product.id);
               showToast("أُضيف المنتج إلى السلة");
             }}
             className="btn-gold !px-5 !py-2.5 text-xs"
           >
-            {product.inStock ? "أضف إلى السلة" : "غير متوفر"}
+            {product.inStock ? product.variants?.length ? "اختر الخيارات" : "أضف إلى السلة" : "غير متوفر"}
           </Button>
         </div>
       </div>

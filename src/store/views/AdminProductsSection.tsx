@@ -5,9 +5,11 @@ import { Pencil, Plus, Trash2, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useShop } from "@/store/context/ShopContext";
 import type { Product } from "@/store/types";
+import { useAdminEdit } from "@/store/admin/AccessContext";
 
 export function AdminProductsSection() {
   const { products, upsertProduct, deleteProduct, price, showToast, profile, categories, catalog } = useShop();
+  const canEdit = useAdminEdit();
   const [draft, setDraft] = useState<Product | null>(null);
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
@@ -47,7 +49,7 @@ export function AdminProductsSection() {
   return (
     <section>
       <div className="mb-6 flex flex-wrap gap-3">
-        <Button variant="shop" size="unstyled" onClick={create}>
+        <Button variant="shop" size="unstyled" onClick={create} disabled={!canEdit}>
           <Plus />
           منتج جديد
         </Button>
@@ -268,6 +270,7 @@ export function AdminProductsSection() {
                 title="تعديل"
                 aria-label={"تعديل " + p.name}
                 onClick={() => setDraft(p)}
+                disabled={!canEdit}
               >
                 <Pencil />
               </Button>
@@ -277,6 +280,7 @@ export function AdminProductsSection() {
                 title="حذف"
                 aria-label={"حذف " + p.name}
                 onClick={() => remove(p.id)}
+                disabled={!canEdit}
               >
                 <Trash2 />
               </Button>

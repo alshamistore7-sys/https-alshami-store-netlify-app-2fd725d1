@@ -44,6 +44,8 @@ import { AdminIdentitySection, AdminCurrenciesSection } from "./AdminIdentitySec
 import { AdminProductsSection } from "./AdminProductsSection";
 import { StatusBadge, statusLabel } from "./CustomerPages";
 import { Link } from "@/store/components/Link";
+import { sectionAccess, type StoreRole, type StaffPermission } from "@/store/lib/admin-access";
+import { AdminEditContext, useAdminEdit } from "@/store/admin/AccessContext";
 
 export function AdminLoginPage({ onSuccess }: { onSuccess: () => void }) {
   const { showToast, refreshAdmin, profile } = useShop();
@@ -156,21 +158,39 @@ const NAV = [
 ] as const;
 
 type NavId = (typeof NAV)[number]["id"];
+const TAB_SECTIONS: Record<NavId, string> = {
+  dashboard: "orders", products: "products", orders: "orders", categories: "catalog", brands: "catalog", options: "catalog", delivery: "delivery", payments: "payments", coupons: "marketing", banners: "marketing", reviews: "reviews", team: "users", audit: "users", reports: "orders", marketing: "settings", whatsapp: "settings", currencies: "settings", backup: "settings", appearance: "settings", settings: "settings",
+};
 
 export function AdminDashboardPage() {
-  const { signOut, price, products, profile } = useShop();
+  const { signOut, price, products, profile, user, showToast } = useShop();
   const [tab, setTab] = useState<NavId>("dashboard");
   const [orders, setOrders] = useState<DbOrderRecord[]>([]);
   const [customersCount, setCustomersCount] = useState(0);
+  const [role, setRole] = useState<StoreRole>(null);
+  const [permissions, setPermissions] = useState<StaffPermission[]>([]);
+  const [accessReady, setAccessReady] = useState(false);
+  const access = (id: NavId) => id === "backup" ? { view: role === "owner", edit: role === "owner" } : sectionAccess(role, permissions, TAB_SECTIONS[id]);
+  const visibleNav = NAV.filter(({ id }) => access(id).view);
 
   const loadOrders = () => {
-    dbFetchOrders().then((list) => setOrders(list ?? []));
+    if (!sectionAccess(role, permissions, "orders").view) return;
+    dbFetchOrders().then((list) => setOrders(list ?? [])).catch(() => showToast("تعذر تحميل الطلبات"));
   };
 
   useEffect(() => {
+    setAccessReady(false);
+    void Promise.all([supabase.rpc("admin_role"), supabase.from("staff_permissions").select("section,can_edit").eq("user_id", user?.id ?? "")]).then(([r, p]) => {
+      if (r.error || p.error) { showToast("تعذر التحقق من صلاحيات الإدارة"); return; }
+      setRole(r.data as StoreRole); setPermissions(p.data ?? []); setAccessReady(true);
+    });
+  }, [user?.id]);
+  useEffect(() => {
+    if (!accessReady) return;
     loadOrders();
-    dbFetchCustomersCount().then(setCustomersCount);
-  }, []);
+    if (sectionAccess(role, permissions, "customers").view) void dbFetchCustomersCount().then(setCustomersCount);
+    if (!access(tab).view) setTab(visibleNav[0]?.id ?? "dashboard");
+  }, [accessReady, role, permissions]);
 
   const activeOrders = orders.filter((o) => o.status !== "cancelled" && o.status !== "delivered");
   const revenue = orders
@@ -205,7 +225,7 @@ export function AdminDashboardPage() {
       </div>
 
       <nav className="no-scrollbar mb-8 flex gap-2 overflow-x-auto pb-1">
-        {NAV.map(({ id, label, icon: Icon }) => (
+        {visibleNav.map(({ id, label, icon: Icon }) => (
           <Button
             variant="unstyled"
             size="unstyled"
@@ -224,6 +244,8 @@ export function AdminDashboardPage() {
         ))}
       </nav>
 
+      {!accessReady ? <p role="status">جارٍ التحقق من الصلاحيات...</p> : !access(tab).view ? <p>لا توجد أقسام مصرح بها لهذا الحساب.</p> : <AdminEditContext.Provider value={access(tab).edit}><fieldset disabled={!access(tab).edit && ["marketing", "whatsapp", "currencies", "appearance", "settings", "team"].includes(tab)} className="min-w-0">
+      {!access(tab).edit && <p className="mb-5 text-muted-foreground">مشاهدة فقط</p>}
       {tab === "dashboard" && (
         <DashboardSection
           orders={orders}
@@ -263,6 +285,7 @@ export function AdminDashboardPage() {
       {tab === "team" && <TeamSection />}
       {tab === "audit" && <AuditSection />}
       {tab === "settings" && <SettingsSection price={price} />}
+      </fieldset></AdminEditContext.Provider>}
     </div>
   );
 }
@@ -411,6 +434,7 @@ function AdminOrdersSection({
   onRefresh: () => void;
 }) {
   const { price, showToast, profile } = useShop();
+  const canEdit = useAdminEdit();
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
 
@@ -512,6 +536,10 @@ function AdminOrdersSection({
           {expanded === o.id && (
             <div className="border-t border-ink-100 bg-muted/30 p-5">
               <div className="mb-4 grid gap-2 text-sm sm:grid-cols-2">
+                <div>منطقة التوصيل: {o.zone_path ?? o.city}</div>
+                <div>طريقة الدفع: {o.payment_label ?? o.payment_method}</div>
+                <div>رسوم التوصيل: {price(o.shipping)}</div>
+                {o.coupon_code && <div>الكوبون: {o.coupon_code} — الخصم: {price(o.discount)}</div>}
                 <div>
                   <span className="text-ink-700/70">المدينة:</span> {o.city}
                 </div>
@@ -548,7 +576,7 @@ function AdminOrdersSection({
                     key={s}
                     type="button"
                     onClick={() => changeStatus(o, s)}
-                    disabled={o.status === s}
+                    disabled={!canEdit || o.status === s}
                     className={`rounded-full px-4 py-2 text-xs font-bold transition-all ${
                       o.status === s
                         ? "bg-ink-900 text-brand-300"

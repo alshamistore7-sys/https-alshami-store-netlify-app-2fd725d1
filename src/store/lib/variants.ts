@@ -27,7 +27,7 @@ export function variantLabel(product: Product, variantId?: string): string {
 }
 
 export function availableVariants(product: Product, type: "size" | "color"): ProductVariant[] {
-  return (product.variants ?? []).filter((v) => v.type === type && v.available);
+  return (product.variants ?? []).filter((v) => v.type === type && v.available && v.stock > 0);
 }
 
 export function totalStock(product: Product): number {

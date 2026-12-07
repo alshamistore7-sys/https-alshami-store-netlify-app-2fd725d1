@@ -76,8 +76,8 @@ export function ImageUploader({
                   <Button type="button" variant="ghost" size="icon" className="h-6 w-6" aria-label="تأخير" onClick={() => move(i, 1)}><ArrowDown /></Button>
                 </>
               )}
-              <Button type="button" variant="ghost" size="icon" className="h-6 w-6" aria-label="استبدال" onClick={() => { setReplaceAt(i); replaceRef.current?.click(); }}><RefreshCw /></Button>
-              <Button type="button" variant="ghost" size="icon" className="h-6 w-6 text-destructive" aria-label="حذف الصورة" onClick={() => onChange(value.filter((_, k) => k !== i))}><Trash2 /></Button>
+               <Button type="button" variant="ghost" size="icon" className="h-6 w-6" disabled={busy} aria-label="استبدال" onClick={() => { setReplaceAt(i); replaceRef.current?.click(); }}><RefreshCw /></Button>
+               <Button type="button" variant="ghost" size="icon" className="h-6 w-6 text-destructive" disabled={busy} aria-label="حذف الصورة" onClick={() => onChange(value.filter((_, k) => k !== i))}><Trash2 /></Button>
             </div>
           </div>
         ))}

@@ -213,6 +213,7 @@ export function ReviewsSection() {
       config={{
         table: "reviews",
         title: "التقييمات والآراء",
+        editOnly: true,
         sortable: false,
         orderBy: "created_at",
         filter: { status },

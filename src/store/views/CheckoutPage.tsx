@@ -215,6 +215,7 @@ export function CheckoutPage() {
               <label key={i} className="flex flex-col gap-2 text-sm font-semibold">
                 {levelLabel[opts[0]?.level ?? ""] ?? "المنطقة"}
                 <select
+                  aria-label={levelLabel[opts[0]?.level ?? ""] ?? "المنطقة"}
                   value={path[i] ?? ""}
                   onChange={(e) => setPath([...path.slice(0, i), ...(e.target.value ? [e.target.value] : [])])}
                   className="input-shop"
