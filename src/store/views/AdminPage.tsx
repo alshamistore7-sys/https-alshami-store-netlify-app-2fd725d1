@@ -17,7 +17,17 @@ import {
   Lock,
   TrendingUp,
   Users,
+  FolderTree,
+  Tag,
+  Palette,
+  Truck,
+  Wallet,
+  Ticket,
+  Image as ImageIcon,
+  Star,
+  History,
 } from "lucide-react";
+import { AuditSection, BackupSection, BannersSection, BrandsSection, CategoriesSection, CouponsSection, DeliverySection, OptionsSection, PaymentsSection, ReviewsSection, TeamSection } from "@/store/admin/sections";
 import { useShop } from "@/store/context/ShopContext";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -32,7 +42,6 @@ import { productCostPrice } from "@/store/lib/currency";
 import { StoreBrand } from "@/store/components/StoreBrand";
 import { AdminIdentitySection, AdminCurrenciesSection } from "./AdminIdentitySection";
 import { AdminProductsSection } from "./AdminProductsSection";
-import { AdminBackupSection } from "./AdminBackupSection";
 import { StatusBadge, statusLabel } from "./CustomerPages";
 import { Link } from "@/store/components/Link";
 
@@ -127,6 +136,16 @@ const NAV = [
   { id: "dashboard", label: "لوحة المعلومات", icon: LayoutDashboard },
   { id: "products", label: "المنتجات", icon: Package },
   { id: "orders", label: "الطلبات", icon: ShoppingCart },
+  { id: "categories", label: "الأقسام", icon: FolderTree },
+  { id: "brands", label: "الماركات", icon: Tag },
+  { id: "options", label: "الألوان والمقاسات", icon: Palette },
+  { id: "delivery", label: "التوصيل", icon: Truck },
+  { id: "payments", label: "طرق الدفع", icon: Wallet },
+  { id: "coupons", label: "الكوبونات", icon: Ticket },
+  { id: "banners", label: "البانرات والعروض", icon: ImageIcon },
+  { id: "reviews", label: "التقييمات", icon: Star },
+  { id: "team", label: "المستخدمون والصلاحيات", icon: Users },
+  { id: "audit", label: "سجل التدقيق", icon: History },
   { id: "reports", label: "التقارير والأرباح", icon: BarChart3 },
   { id: "marketing", label: "التسويق والإعلانات", icon: TrendingUp },
   { id: "whatsapp", label: "إعدادات واتساب", icon: MessageCircle },
@@ -232,7 +251,17 @@ export function AdminDashboardPage() {
       {tab === "whatsapp" && <WhatsAppSection />}
       {tab === "currencies" && <AdminCurrenciesSection />}
       {tab === "appearance" && <AdminIdentitySection />}
-      {tab === "backup" && <AdminBackupSection />}
+      {tab === "backup" && <BackupSection />}
+      {tab === "categories" && <CategoriesSection />}
+      {tab === "brands" && <BrandsSection />}
+      {tab === "options" && <OptionsSection />}
+      {tab === "delivery" && <DeliverySection />}
+      {tab === "payments" && <PaymentsSection />}
+      {tab === "coupons" && <CouponsSection />}
+      {tab === "banners" && <BannersSection />}
+      {tab === "reviews" && <ReviewsSection />}
+      {tab === "team" && <TeamSection />}
+      {tab === "audit" && <AuditSection />}
       {tab === "settings" && <SettingsSection price={price} />}
     </div>
   );

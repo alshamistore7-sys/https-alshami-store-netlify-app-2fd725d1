@@ -1,3 +1,5 @@
+import { ImageUploader } from "@/store/components/ImageUploader";
+import { VariantsEditor } from "@/store/admin/VariantsEditor";
 import { useState } from "react";
 import { Pencil, Plus, Trash2, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -158,6 +160,15 @@ export function AdminProductsSection() {
             />
           </label>
           <label>
+            الباركود
+            <input
+              className="input-shop"
+              dir="ltr"
+              value={draft.barcode ?? ""}
+              onChange={(e) => setDraft({ ...draft, barcode: e.target.value })}
+            />
+          </label>
+          <label>
             الحجم
             <input
               className="input-shop"
@@ -165,18 +176,16 @@ export function AdminProductsSection() {
               onChange={(e) => setDraft({ ...draft, size: e.target.value })}
             />
           </label>
-          <label>
-            صور المنتج (رابط لكل سطر)
-            <textarea
-              className="input-shop"
-              dir="ltr"
-              value={draft.images.join("\n")}
-              onChange={(e) => {
-                const images = e.target.value.split("\n").filter(Boolean);
-                setDraft({ ...draft, images, image: images[0] ?? "" });
-              }}
-            />
-          </label>
+          <ImageUploader
+            label="صور المنتج (الأولى هي الرئيسية)"
+            folder="products"
+            value={draft.images}
+            onChange={(images) => setDraft({ ...draft, images, image: images[0] ?? "" })}
+          />
+          <VariantsEditor
+            value={draft.variants ?? []}
+            onChange={(variants) => setDraft({ ...draft, variants })}
+          />
           <label>
             الوصف
             <textarea
@@ -209,6 +218,14 @@ export function AdminProductsSection() {
                 onChange={(e) => setDraft({ ...draft, isBestSeller: e.target.checked })}
               />{" "}
               الأكثر مبيعاً
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={draft.isFeatured ?? false}
+                onChange={(e) => setDraft({ ...draft, isFeatured: e.target.checked })}
+              />{" "}
+              مميز
             </label>
             <label>
               <input

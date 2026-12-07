@@ -1,24 +1,21 @@
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { findVariant } from "@/store/lib/variants";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, CreditCard, Banknote, Package, ArrowLeft } from "lucide-react";
 import { Link } from "@/store/components/Link";
 import { useShop } from "@/store/context/ShopContext";
 import { SHIPPING_COST, SHIPPING_FREE_THRESHOLD } from "./CartPage";
 
-const cities = [
-  "الرياض",
-  "جدة",
-  "مكة المكرمة",
-  "المدينة المنورة",
-  "الدمام",
-  "الخبر",
-  "أبها",
-  "تبوك",
-  "بريدة",
-  "الطائف",
-];
+type Zone = { id: string; parent_id: string | null; name: string; level: string; fee: number | null; eta: string | null };
+type Pay = { id: string; name: string; description: string | null; logo: string | null; instructions: string | null; account_details: string | null; kind: string };
+const levelLabel: Record<string, string> = { governorate: "المحافظة", district: "المديرية", area: "المنطقة", neighborhood: "الحي" };
+
+/** Yemeni mobile: 7XXXXXXXX with optional 0, +967 or 00967 prefix. */
+export function normalizeYemenPhone(raw: string): string | null {
+  const v = raw.replace(/[\s-]/g, "").replace(/^(\+967|00967)/, "").replace(/^0/, "");
+  return /^7[01378]\d{7}$/.test(v) ? `+967${v}` : null;
+}
 
 export function CheckoutPage() {
   const {
@@ -37,14 +34,48 @@ export function CheckoutPage() {
     .filter((x): x is { item: (typeof cart)[number]; product: (typeof products)[number] } =>
       Boolean(x.product),
     );
-  const shipping = cartTotal >= SHIPPING_FREE_THRESHOLD || cartTotal === 0 ? 0 : SHIPPING_COST;
+  const [zones, setZones] = useState<Zone[]>([]);
+  const [pays, setPays] = useState<Pay[]>([]);
+  const [path, setPath] = useState<string[]>([]);
+  const [zoneInfo, setZoneInfo] = useState<{ fee: number | null; eta: string | null } | null>(null);
+  const [couponCode, setCouponCode] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [couponMsg, setCouponMsg] = useState("");
+  useEffect(() => {
+    void supabase.from("delivery_zones").select("id,parent_id,name,level,fee,eta").eq("is_visible", true).order("sort_order").order("name").then(({ data }) => setZones((data ?? []) as Zone[]));
+    void supabase.from("payment_methods").select("id,name,description,logo,instructions,account_details,kind").eq("is_visible", true).order("sort_order").then(({ data }) => setPays((data ?? []) as Pay[]));
+  }, []);
+  const zoneId = path[path.length - 1] ?? "";
+  useEffect(() => {
+    setZoneInfo(null);
+    if (!zoneId) return;
+    void supabase.rpc("zone_fee", { zone: zoneId }).then(({ data }) => setZoneInfo((data as { fee: number | null; eta: string | null } | null) ?? null));
+  }, [zoneId]);
+  useEffect(() => { setCoupon(null); }, [cartTotal]);
+  const levels: Zone[][] = [];
+  for (let i = 0; i <= path.length; i++) {
+    const parent = i === 0 ? null : path[i - 1];
+    const opts = zones.filter((z) => z.parent_id === parent);
+    if (opts.length) levels.push(opts); else break;
+  }
+  const zonePathNames = path.map((id) => zones.find((z) => z.id === id)?.name ?? "").filter(Boolean);
+  const discount = coupon?.discount ?? 0;
+  const shipping = zoneInfo?.fee != null ? Number(zoneInfo.fee) : cartTotal >= SHIPPING_FREE_THRESHOLD || cartTotal === 0 ? 0 : SHIPPING_COST;
+  const grand = cartTotal - discount + shipping;
+  const applyCoupon = async () => {
+    setCouponMsg("");
+    const { data, error: e } = await supabase.rpc("preview_coupon", { coupon_code: couponCode, items: cart.map((i) => ({ productId: i.productId, quantity: i.quantity, ...(i.variantId ? { variantId: i.variantId } : {}) })) });
+    const r = data as { ok: boolean; discount?: number; code?: string; error?: string } | null;
+    if (e || !r?.ok) { setCoupon(null); setCouponMsg(r?.error ?? "تعذر التحقق من الكوبون"); return; }
+    setCoupon({ code: r.code ?? couponCode, discount: Number(r.discount ?? 0) });
+    setCouponMsg("تم تطبيق الكوبون");
+  };
 
   const [form, setForm] = useState({
     fullName: user?.name ?? "",
     phone: "",
-    city: cities[0] ?? "الرياض",
     address: "",
-    payment: "cod" as "cod" | "card",
+    paymentId: "",
     notes: "",
   });
   const [error, setError] = useState("");
@@ -94,20 +125,25 @@ export function CheckoutPage() {
     e.preventDefault();
     setError("");
     if (form.fullName.trim().length < 2) return setError("يرجى إدخال الاسم الكامل");
-    if (!/^0?5\d{8}$/.test(form.phone.replace(/\s/g, "")))
-      return setError("يرجى إدخال رقم جوال سعودي صحيح (مثال: 0512345678)");
-    if (form.address.trim().length < 10) return setError("يرجى إدخال العنوان بالتفصيل");
+    const phone = normalizeYemenPhone(form.phone);
+    if (!phone) return setError("يرجى إدخال رقم جوال يمني صحيح (مثال: 771234567)");
+    if (zones.length && levels.length > path.length && path.length === 0) return setError("اختر المحافظة");
+    if (zones.length && !zoneId) return setError("اختر منطقة التوصيل");
+    if (!form.paymentId && pays.length) return setError("اختر طريقة الدفع");
+    if (form.address.trim().length < 5) return setError("يرجى إدخال العنوان بالتفصيل");
     if (busy) return;
     setBusy(true);
     const { data, error: saveError } = await supabase.rpc("place_order", {
       input: {
         customerName: form.fullName,
-        customerPhone: form.phone.replace(/\s/g, ""),
+        customerPhone: phone,
         customerEmail: user?.email ?? "",
-        city: form.city,
+        city: zonePathNames[0] ?? "اليمن",
+        ...(zoneId ? { zoneId } : {}),
+        ...(form.paymentId ? { paymentMethodId: form.paymentId } : { payment: "cod" }),
+        ...(coupon ? { coupon: coupon.code } : {}),
         address: form.address,
         notes: form.notes,
-        payment: form.payment,
         currency,
         idempotencyKey: key,
         items: cart.map((i) => ({
@@ -149,7 +185,7 @@ export function CheckoutPage() {
                 type="text"
                 value={form.fullName}
                 onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                placeholder="مثال: نورة العتيبي"
+                placeholder="مثال: سارة أحمد"
                 className="input-shop"
               />
             </label>
@@ -159,7 +195,7 @@ export function CheckoutPage() {
                 type="tel"
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder="05xxxxxxxx"
+                placeholder="7xxxxxxxx"
                 className="input-shop"
                 dir="ltr"
               />
@@ -167,20 +203,24 @@ export function CheckoutPage() {
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <label className="flex flex-col gap-2 text-sm font-semibold">
-              المدينة
-              <select
-                value={form.city}
-                onChange={(e) => setForm({ ...form, city: e.target.value })}
-                className="input-shop"
-              >
-                {cities.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {levels.map((opts, i) => (
+              <label key={i} className="flex flex-col gap-2 text-sm font-semibold">
+                {levelLabel[opts[0]?.level ?? ""] ?? "المنطقة"}
+                <select
+                  value={path[i] ?? ""}
+                  onChange={(e) => setPath([...path.slice(0, i), ...(e.target.value ? [e.target.value] : [])])}
+                  className="input-shop"
+                >
+                  <option value="">{i === 0 ? "اختر" : "الكل / بدون تحديد"}</option>
+                  {opts.map((z) => (
+                    <option key={z.id} value={z.id}>{z.name}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+          {zoneInfo?.eta && <p className="text-sm text-ink-700/80">مدة التوصيل المتوقعة: {zoneInfo.eta}</p>}
+          <div className="grid gap-5">
             <label className="flex flex-col gap-2 text-sm font-semibold">
               العنوان بالتفصيل
               <input
@@ -195,44 +235,44 @@ export function CheckoutPage() {
 
           <h2 className="mt-2 text-xl font-bold">طريقة الدفع</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            {[
-              {
-                id: "cod" as const,
-                icon: Banknote,
-                title: "الدفع عند الاستلام",
-                desc: "ادفع نقداً عند وصول الطلب",
-              },
-              {
-                id: "card" as const,
-                icon: CreditCard,
-                title: "بطاقة بنكية",
-                desc: "غير مفعّل حالياً",
-              },
-            ].map(({ id, icon: Icon, title, desc }) => (
+            {pays.map((m) => (
               <Button
                 variant="unstyled"
                 size="unstyled"
-                key={id}
-                disabled={id === "card"}
+                key={m.id}
                 type="button"
-                onClick={() => setForm({ ...form, payment: id })}
+                onClick={() => setForm({ ...form, paymentId: m.id })}
                 className={`flex items-start gap-3 rounded-2xl border-2 p-4 text-right transition-all duration-300 ${
-                  form.payment === id
-                    ? "border-brand-400 bg-brand-50 shadow-gold"
-                    : "border-ink-100 bg-card hover:border-brand-200"
+                  form.paymentId === m.id ? "border-brand-400 bg-brand-50 shadow-gold" : "border-ink-100 bg-card hover:border-brand-200"
                 }`}
               >
-                <span
-                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${form.payment === id ? "bg-brand-400 text-ink-900" : "bg-muted text-ink-700"}`}
-                >
-                  <Icon size={18} />
+                <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-muted text-ink-700">
+                  {m.logo ? <img src={m.logo} alt="" className="h-full w-full object-contain" /> : m.kind === "cod" ? <Banknote size={18} /> : <CreditCard size={18} />}
                 </span>
-                <span>
-                  <span className="block font-bold text-ink-900">{title}</span>
-                  <span className="block text-xs text-ink-700/70">{desc}</span>
+                <span className="min-w-0">
+                  <span className="block font-bold text-ink-900">{m.name}</span>
+                  {m.description && <span className="block text-xs text-ink-700/70">{m.description}</span>}
                 </span>
               </Button>
             ))}
+          </div>
+          {(() => {
+            const m = pays.find((x) => x.id === form.paymentId);
+            return m && (m.instructions || m.account_details) ? (
+              <div className="rounded-2xl bg-muted p-4 text-sm">
+                {m.instructions && <p className="whitespace-pre-line">{m.instructions}</p>}
+                {m.account_details && <p className="mt-2 whitespace-pre-line font-bold" dir="auto">{m.account_details}</p>}
+              </div>
+            ) : null;
+          })()}
+
+          <div className="flex flex-col gap-2 text-sm font-semibold">
+            كوبون الخصم (اختياري)
+            <div className="flex gap-2">
+              <input value={couponCode} onChange={(e) => setCouponCode(e.target.value)} className="input-shop flex-1" dir="ltr" aria-label="كود الكوبون" />
+              <Button type="button" variant="outline" onClick={applyCoupon} disabled={!couponCode.trim()}>تطبيق</Button>
+            </div>
+            {couponMsg && <span className={coupon ? "text-brand-700" : "text-destructive"}>{couponMsg}</span>}
           </div>
 
           <label className="flex flex-col gap-2 text-sm font-semibold">
@@ -259,7 +299,7 @@ export function CheckoutPage() {
             disabled={busy}
             className="btn-gold w-full sm:w-auto sm:self-start"
           >
-            {busy ? "جارٍ حفظ الطلب..." : "تأكيد الطلب"} — {formatPrice(cartTotal + shipping)}
+            {busy ? "جارٍ حفظ الطلب..." : "تأكيد الطلب"} — {formatPrice(grand)}
           </Button>
         </form>
 
@@ -300,14 +340,20 @@ export function CheckoutPage() {
               <span className="text-ink-700/80">المجموع الفرعي</span>
               <span className="font-bold">{formatPrice(cartTotal)}</span>
             </div>
+            {discount > 0 && (
+              <div className="flex justify-between text-brand-700">
+                <span>الخصم ({coupon?.code})</span>
+                <span className="font-bold">- {formatPrice(discount)}</span>
+              </div>
+            )}
             <div className="flex justify-between">
-              <span className="text-ink-700/80">الشحن</span>
+              <span className="text-ink-700/80">التوصيل</span>
               <span className="font-bold">{shipping === 0 ? "مجاني" : formatPrice(shipping)}</span>
             </div>
             <div className="flex justify-between text-lg">
               <span className="font-bold">الإجمالي</span>
               <span className="font-extrabold text-brand-700">
-                {formatPrice(cartTotal + shipping)}
+                {formatPrice(grand)}
               </span>
             </div>
           </div>

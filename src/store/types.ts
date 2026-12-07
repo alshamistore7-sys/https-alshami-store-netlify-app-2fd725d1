@@ -29,6 +29,7 @@ export interface Product {
   oldPrice?: number | undefined;
   costPrice?: number | undefined;
   sku?: string | undefined;
+  barcode?: string | undefined;
   stock?: number | undefined;
   rating: number;
   reviewsCount: number;
