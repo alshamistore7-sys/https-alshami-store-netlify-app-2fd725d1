@@ -3,7 +3,8 @@ import { Link } from "@/store/components/Link";
 import { ProductCard } from "@/store/components/ProductCard";
 import { HorizontalSlider, CircleCategories } from "@/store/components/HorizontalSlider";
 import { useShop } from "@/store/context/ShopContext";
-import { categories } from "@/store/data/catalog";
+import { StoreBanners } from "@/store/components/StoreBanners";
+import { StoreReviews } from "@/store/components/StoreReviews";
 import type { CategoryId } from "@/store/types";
 
 import { heroImage } from "@/store/data/images";
@@ -14,11 +15,11 @@ export function HomePage({
 }: {
   onCategoryClick: (id: CategoryId | "all") => void;
 }) {
-  const { products, profile } = useShop();
+  const { products, profile, categories, catalog } = useShop();
   const bestSellers = products.filter((p) => p.isBestSeller);
   const newArrivals = products.filter((p) => p.isNew);
-  const featured = products.filter((p) => p.rating >= 4.8);
-  const offers = products.filter((p) => p.oldPrice);
+  const featured = products.filter((p) => p.isFeatured);
+  const offers = products.filter((p) => p.oldPrice && p.oldPrice > p.price);
 
   return (
     <div>
@@ -53,7 +54,7 @@ export function HomePage({
 
       <section className="container-shop py-12">
         <SectionTitle kicker="تسوّق حسب القسم" title="أقسام المتجر" />
-        <CircleCategories items={categories} onPick={onCategoryClick} />
+        <CircleCategories items={categories.filter((c) => !c.parent_id)} onPick={onCategoryClick} />
       </section>
 
       <section className="container-shop py-8">
@@ -65,27 +66,13 @@ export function HomePage({
         </HorizontalSlider>
       </section>
 
-      <section className="my-8 bg-ink-900 py-14">
-        <div className="container-shop flex flex-col items-center gap-6 text-center">
-          <span className="badge-shop !bg-brand-400/15 !text-brand-300">عرض هذا الأسبوع</span>
-          <h2 className="max-w-2xl text-3xl font-bold text-primary-foreground sm:text-4xl">
-            خصم يصل إلى <span className="text-gradient-gold">25%</span> على مجموعات العناية
-          </h2>
-          <p className="max-w-xl text-brand-100/70">
-            وفّر أكثر عند شراء المجموعات المتكاملة للعناية بالبشرة والشعر. الكمية محدودة.
-          </p>
-          <Button
-            variant="unstyled"
-            size="unstyled"
-            type="button"
-            onClick={() => onCategoryClick("skincare")}
-            className="btn-gold"
-          >
-            اكتشف العروض
-            <ArrowLeft size={18} />
-          </Button>
-        </div>
-      </section>
+      <StoreBanners placement="home" />
+      {catalog.brands.length > 0 && <section className="container-shop py-8">
+        <SectionTitle kicker="علامات مختارة" title="الماركات" />
+        <div className="flex flex-wrap justify-center gap-6 py-6">{catalog.brands.map((brand) => <Link key={brand.id} to={`/brand/${brand.id}`} className="flex w-28 flex-col items-center gap-3">
+          {brand.image && <img src={brand.image} alt={brand.name} loading="lazy" className="h-20 w-20 object-contain" />}<span className="text-center font-bold">{brand.name}</span>
+        </Link>)}</div>
+      </section>}
 
       <section className="container-shop py-8">
         <SectionTitle kicker="وصل حديثاً" title="أحدث المنتجات" />
@@ -113,6 +100,7 @@ export function HomePage({
           ))}
         </HorizontalSlider>
       </section>
+      <div className="container-shop"><StoreReviews /></div>
     </div>
   );
 }

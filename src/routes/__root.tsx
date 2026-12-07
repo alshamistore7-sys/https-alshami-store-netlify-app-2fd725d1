@@ -16,6 +16,7 @@ import { ShopProvider } from "@/store/context/ShopContext";
 import { StoreLayout } from "@/store/components/StoreLayout";
 import { normalizeSettings } from "@/store/lib/settings";
 import { productQuery, publicSettingsQuery } from "@/store/lib/db";
+import { publicCatalogQuery } from "@/store/lib/catalog-query";
 
 function NotFoundComponent() {
   return (
@@ -79,11 +80,12 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   loader: async ({ context }) => {
-    const [, settings] = await Promise.all([
+    const [, settings, catalog] = await Promise.all([
       context.queryClient.ensureQueryData(productQuery),
       context.queryClient.ensureQueryData(publicSettingsQuery),
+      context.queryClient.ensureQueryData(publicCatalogQuery),
     ]);
-    return normalizeSettings(settings);
+    return { ...normalizeSettings(settings), catalog };
   },
   head: ({ loaderData }) => ({
     // Replace these placeholders with the app's name and description when first building the app.

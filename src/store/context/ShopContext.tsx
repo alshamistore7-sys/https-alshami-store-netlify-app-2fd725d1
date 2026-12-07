@@ -12,12 +12,17 @@ import {
 import { effectivePrice, findVariant } from "@/store/lib/variants";
 import { normalizeSettings, displayBrand } from "@/store/lib/settings";
 import { formatPriceIn, type CurrencyCode } from "@/store/lib/currency";
+import { publicCatalogQuery } from "@/store/lib/catalog-query";
 
 function useShopState() {
   const { data: rawProducts } = useSuspenseQuery(productQuery);
   const { data: settings } = useSuspenseQuery(publicSettingsQuery);
+  const { data: catalog } = useSuspenseQuery(publicCatalogQuery);
   const { profile, currencies } = normalizeSettings(settings);
-  const products = rawProducts.map((p) => ({ ...p, brand: displayBrand(p.brand, profile.name) }));
+  const products = rawProducts.map((p) => {
+    const reviews = catalog.reviews.filter((r) => r.product_id === p.id);
+    return { ...p, brand: catalog.brands.find((b) => b.id === p.brandId)?.name ?? displayBrand(p.brand, profile.name), rating: reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : p.rating, reviewsCount: reviews.length };
+  });
   const client = useQueryClient();
   const router = useRouter();
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -147,6 +152,8 @@ function useShopState() {
     return ok;
   };
   return {
+    catalog,
+    categories: catalog.categories.map((c) => ({ ...c, description: c.description ?? "", image: c.image ?? products.find((p) => p.category === c.id)?.image ?? "" })),
     products,
     cart,
     favorites,

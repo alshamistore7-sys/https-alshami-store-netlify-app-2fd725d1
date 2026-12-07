@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUploader } from "@/store/components/ImageUploader";
 import { useShop } from "@/store/context/ShopContext";
+import { useQueryClient } from "@tanstack/react-query";
 
 export type Row = Record<string, unknown> & { id: string };
 export type Field = {
@@ -25,6 +26,7 @@ export type CrudConfig = {
   sortable?: boolean;
   visibilityKey?: string;
   readOnly?: boolean;
+  editOnly?: boolean;
   onOpen?: (r: Row) => void;
   openLabel?: string;
 };
@@ -46,9 +48,11 @@ const toLocal = (v: unknown) => (typeof v === "string" && v ? new Date(v).toISOS
 /** Database-backed list/editor; the database policies decide who may change rows. */
 export function CrudSection({ config, extraTop }: { config: CrudConfig; extraTop?: React.ReactNode }) {
   const { showToast } = useShop();
+  const client = useQueryClient();
   const [rows, setRows] = useState<Row[]>([]);
   const [draft, setDraft] = useState<Record<string, unknown> | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const vis = config.visibilityKey ?? "is_visible";
 
   async function load() {
@@ -70,16 +74,19 @@ export function CrudSection({ config, extraTop }: { config: CrudConfig; extraTop
     setBusy(true);
     const { id, created_at: _c, ...rest } = draft as Row & { created_at?: unknown };
     void _c;
-    const payload: Record<string, unknown> = { ...rest };
+    const payload: Record<string, unknown> = config.editOnly ? {} : { ...rest };
     for (const f of config.fields) {
+      payload[f.key] = draft[f.key];
       if (f.type === "datetime") payload[f.key] = payload[f.key] ? new Date(String(payload[f.key])).toISOString() : null;
       if (f.type === "number" && (payload[f.key] === "" || payload[f.key] === undefined)) payload[f.key] = null;
     }
-    const res = id ? await db.from(config.table).update(payload).eq("id", id) : await db.from(config.table).insert({ ...config.filter, ...payload });
+    if (config.table === "categories" && !editingId) payload["id"] = id;
+    const res = editingId ? await db.from(config.table).update(payload).eq("id", editingId) : await db.from(config.table).insert({ ...config.filter, ...payload });
     setBusy(false);
     if (res.error) return showToast("لم يُحفظ: " + res.error.message);
     showToast("تم الحفظ");
     setDraft(null);
+    void client.invalidateQueries({ queryKey: ["public-catalog"] });
     void load();
   }
   async function remove(r: Row) {
@@ -91,14 +98,17 @@ export function CrudSection({ config, extraTop }: { config: CrudConfig; extraTop
   async function patch(r: Row, p: Record<string, unknown>) {
     const res = await db.from(config.table).update(p).eq("id", r.id);
     if (res.error) showToast("لم يُحفظ: " + res.error.message);
+    void client.invalidateQueries({ queryKey: ["public-catalog"] });
     void load();
   }
   async function move(i: number, d: number) {
     const a = rows[i];
     const b = rows[i + d];
     if (!a || !b) return;
-    await db.from(config.table).update({ sort_order: i + d }).eq("id", a.id);
-    await db.from(config.table).update({ sort_order: i }).eq("id", b.id);
+    const first = await db.from(config.table).update({ sort_order: Number(b["sort_order"]) }).eq("id", a.id);
+    const second = await db.from(config.table).update({ sort_order: Number(a["sort_order"]) }).eq("id", b.id);
+    if (first.error || second.error) showToast("تعذر تغيير الترتيب");
+    void client.invalidateQueries({ queryKey: ["public-catalog"] });
     void load();
   }
 
@@ -106,8 +116,8 @@ export function CrudSection({ config, extraTop }: { config: CrudConfig; extraTop
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold">{config.title}</h2>
-        {!config.readOnly && (
-          <Button variant="shop" size="unstyled" onClick={() => setDraft({ ...config.defaults, sort_order: rows.length })}>
+        {!config.readOnly && !config.editOnly && (
+          <Button variant="shop" size="unstyled" onClick={() => { setEditingId(null); setDraft({ ...config.defaults, ...(config.sortable === false ? {} : { sort_order: rows.length }) }); }}>
             <Plus />
             إضافة
           </Button>
@@ -164,8 +174,8 @@ export function CrudSection({ config, extraTop }: { config: CrudConfig; extraTop
       {rows.length === 0 && <p className="card-shop p-6 text-center text-ink-700/70">لا توجد عناصر بعد.</p>}
       <div className="flex flex-col gap-2">
         {rows.map((r, i) => (
-          <div key={r.id} className="card-shop grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3">
-            <div className="flex min-w-0 items-center gap-3">
+          <div key={r.id} className="card-shop flex flex-wrap items-center justify-between gap-3 p-3">
+            <div className="flex min-w-0 flex-1 basis-40 items-center gap-3">
               {typeof r["image"] === "string" && r["image"] ? <img src={r["image"]} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" /> : typeof r["logo"] === "string" && r["logo"] ? <img src={r["logo"]} alt="" className="h-12 w-12 shrink-0 rounded-lg object-contain" /> : null}
               <div className="min-w-0">
                 <div className="truncate font-bold">{config.display(r)}</div>
@@ -186,7 +196,7 @@ export function CrudSection({ config, extraTop }: { config: CrudConfig; extraTop
                   </Button>
                 )}
                 {config.onOpen && <Button variant="outline" size="sm" onClick={() => config.onOpen?.(r)}>{config.openLabel ?? "فتح"}</Button>}
-                <Button variant="ghost" size="icon" aria-label={`تعديل ${config.display(r)}`} onClick={() => setDraft(r)}><Pencil /></Button>
+                <Button variant="ghost" size="icon" aria-label={`تعديل ${config.display(r)}`} onClick={() => { setEditingId(r.id); setDraft(r); }}><Pencil /></Button>
                 <Button variant="ghost" size="icon" className="text-destructive" aria-label={`حذف ${config.display(r)}`} onClick={() => void remove(r)}><Trash2 /></Button>
               </div>
             )}

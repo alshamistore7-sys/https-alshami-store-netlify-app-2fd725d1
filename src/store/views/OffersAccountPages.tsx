@@ -1,10 +1,11 @@
 import { Tag } from "lucide-react";
 import { ProductCard } from "@/store/components/ProductCard";
 import { useShop } from "@/store/context/ShopContext";
+import { StoreBanners } from "@/store/components/StoreBanners";
 
 export function OffersPage() {
   const { products } = useShop();
-  const offers = products.filter((p) => p.oldPrice);
+  const offers = products.filter((p) => p.oldPrice && p.oldPrice > p.price);
 
   return (
     <div className="container-shop py-12 pb-24 lg:pb-12">
@@ -15,6 +16,7 @@ export function OffersPage() {
         <h1 className="text-3xl font-bold">العروض والخصومات</h1>
         <p className="mt-2 text-ink-700/80">منتجات بأسعار مخفضة لفترة محدودة</p>
       </div>
+      <StoreBanners placement="offers" />
       {offers.length === 0 ? (
         <div className="card-shop mx-auto max-w-md p-10 text-center">
           <p className="text-ink-700/80">لا توجد عروض حالياً — تابعنا قريباً.</p>

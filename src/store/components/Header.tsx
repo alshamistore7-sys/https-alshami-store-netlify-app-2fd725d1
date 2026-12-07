@@ -2,12 +2,11 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { Search, ShoppingBag, Heart, User as UserIcon, Menu, X, Phone, LogOut } from "lucide-react";
 import { useShop } from "@/store/context/ShopContext";
-import { categories } from "@/store/data/catalog";
 import { StoreBrand } from "./StoreBrand";
 import { Link } from "./Link";
 
 export function Header({ onSearch }: { onSearch: (query: string) => void }) {
-  const { cartCount, favorites, user, signOut, profile, currency, setCurrency, currencies } =
+  const { cartCount, favorites, user, signOut, profile, currency, setCurrency, currencies, categories } =
     useShop();
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -29,7 +28,8 @@ export function Header({ onSearch }: { onSearch: (query: string) => void }) {
     { label: "الرئيسية", to: "/" },
     { label: "جميع المنتجات", to: "/category/all" },
     { label: "من نحن", to: "/about" },
-    ...categories.map((c) => ({ label: c.name, to: `/category/${c.id}` })),
+    { label: "العروض", to: "/offers" },
+    ...categories.filter((c) => !c.parent_id).map((c) => ({ label: c.name, to: `/category/${c.id}` })),
   ];
 
   const submitSearch = (e: React.FormEvent) => {
@@ -160,7 +160,7 @@ export function Header({ onSearch }: { onSearch: (query: string) => void }) {
         </select>
       </div>
       <nav className="container-shop hidden pb-2 lg:block">
-        <ul className="flex items-center gap-6 text-sm font-bold text-ink-900">
+        <ul className="flex flex-wrap items-center gap-6 text-sm font-bold text-ink-900">
           {navItems.map((item) => (
             <li key={item.to}>
               <Link

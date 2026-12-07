@@ -6,16 +6,12 @@ import { CheckCircle2, CreditCard, Banknote, Package, ArrowLeft } from "lucide-r
 import { Link } from "@/store/components/Link";
 import { useShop } from "@/store/context/ShopContext";
 import { SHIPPING_COST, SHIPPING_FREE_THRESHOLD } from "./CartPage";
+import { normalizeYemenPhone } from "@/store/lib/catalog-rules";
+export { normalizeYemenPhone } from "@/store/lib/catalog-rules";
 
 type Zone = { id: string; parent_id: string | null; name: string; level: string; fee: number | null; eta: string | null };
 type Pay = { id: string; name: string; description: string | null; logo: string | null; instructions: string | null; account_details: string | null; kind: string };
 const levelLabel: Record<string, string> = { governorate: "المحافظة", district: "المديرية", area: "المنطقة", neighborhood: "الحي" };
-
-/** Yemeni mobile: 7XXXXXXXX with optional 0, +967 or 00967 prefix. */
-export function normalizeYemenPhone(raw: string): string | null {
-  const v = raw.replace(/[\s-]/g, "").replace(/^(\+967|00967)/, "").replace(/^0/, "");
-  return /^7[01378]\d{7}$/.test(v) ? `+967${v}` : null;
-}
 
 export function CheckoutPage() {
   const {
@@ -41,17 +37,26 @@ export function CheckoutPage() {
   const [couponCode, setCouponCode] = useState("");
   const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState("");
+  const [configReady, setConfigReady] = useState(false);
+  const [configError, setConfigError] = useState("");
   useEffect(() => {
-    void supabase.from("delivery_zones").select("id,parent_id,name,level,fee,eta").eq("is_visible", true).order("sort_order").order("name").then(({ data }) => setZones((data ?? []) as Zone[]));
-    void supabase.from("payment_methods").select("id,name,description,logo,instructions,account_details,kind").eq("is_visible", true).order("sort_order").then(({ data }) => setPays((data ?? []) as Pay[]));
+    void Promise.all([
+      supabase.from("delivery_zones").select("id,parent_id,name,level,fee,eta").eq("is_visible", true).order("sort_order").order("name"),
+      supabase.from("payment_methods").select("id,name,description,logo,instructions,account_details,kind").eq("is_visible", true).order("sort_order"),
+    ]).then(([z, p]) => {
+      if (z.error || p.error) { setConfigError("تعذر تحميل التوصيل والدفع، أعد تحميل الصفحة"); return; }
+      setZones((z.data ?? []) as Zone[]); setPays((p.data ?? []) as Pay[]); setConfigReady(true);
+    }).catch(() => setConfigError("تعذر الاتصال، أعد تحميل الصفحة"));
   }, []);
   const zoneId = path[path.length - 1] ?? "";
   useEffect(() => {
     setZoneInfo(null);
     if (!zoneId) return;
-    void supabase.rpc("zone_fee", { zone: zoneId }).then(({ data }) => setZoneInfo((data as { fee: number | null; eta: string | null } | null) ?? null));
+    let active = true;
+    void supabase.rpc("zone_fee", { zone: zoneId }).then(({ data, error }) => { if (active) { setZoneInfo(error ? null : (data as { fee: number | null; eta: string | null } | null) ?? null); } });
+    return () => { active = false; };
   }, [zoneId]);
-  useEffect(() => { setCoupon(null); }, [cartTotal]);
+  useEffect(() => { setCoupon(null); setCouponMsg(""); }, [JSON.stringify(cart), cartTotal]);
   const levels: Zone[][] = [];
   for (let i = 0; i <= path.length; i++) {
     const parent = i === 0 ? null : path[i - 1];
@@ -124,11 +129,13 @@ export function CheckoutPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (!configReady || configError) return setError(configError || "انتظر تحميل التوصيل والدفع");
     if (form.fullName.trim().length < 2) return setError("يرجى إدخال الاسم الكامل");
     const phone = normalizeYemenPhone(form.phone);
     if (!phone) return setError("يرجى إدخال رقم جوال يمني صحيح (مثال: 771234567)");
     if (zones.length && levels.length > path.length && path.length === 0) return setError("اختر المحافظة");
     if (zones.length && !zoneId) return setError("اختر منطقة التوصيل");
+    if (zoneId && !zoneInfo) return setError("انتظر التحقق من رسوم التوصيل أو اختر منطقة أخرى");
     if (!form.paymentId && pays.length) return setError("اختر طريقة الدفع");
     if (form.address.trim().length < 5) return setError("يرجى إدخال العنوان بالتفصيل");
     if (busy) return;
@@ -173,6 +180,7 @@ export function CheckoutPage() {
     <div className="container-shop py-12">
       <h1 className="mb-2 text-3xl font-bold">إتمام الطلب</h1>
       <p className="mb-10 text-ink-700/80">خطوة أخيرة ويصلك طلبك إلى باب منزلك</p>
+      {configError && <p role="alert" className="mb-4 text-destructive">{configError}</p>}
 
       <div className="grid gap-8 lg:grid-cols-3">
         <form onSubmit={submit} className="card-shop flex flex-col gap-5 p-6 lg:col-span-2">
@@ -296,7 +304,7 @@ export function CheckoutPage() {
             variant="unstyled"
             size="unstyled"
             type="submit"
-            disabled={busy}
+            disabled={busy || !configReady || Boolean(configError) || Boolean(zoneId && !zoneInfo)}
             className="btn-gold w-full sm:w-auto sm:self-start"
           >
             {busy ? "جارٍ حفظ الطلب..." : "تأكيد الطلب"} — {formatPrice(grand)}

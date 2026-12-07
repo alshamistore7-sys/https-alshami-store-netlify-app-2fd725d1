@@ -1,5 +1,13 @@
 # Store migration
 
+## Completion review — December 2026
+- [ ] Connect public categories, brands, banners, offers and approved reviews.
+- [ ] Audit database permissions and administrative access.
+- [ ] Replace misleading backup/restore with safe exports and documented full recovery.
+- [ ] Verify checkout, Yemeni phones, delivery, payments, coupons and stock.
+- [ ] Verify image upload/replacement/order and administration on mobile/desktop.
+- [ ] Run final regression checks and report remaining blockers; do not publish.
+
 - [x] Recreate source storefront and all detected pages on TanStack routes.
 - [x] Preserve database-backed orders, account data, notifications and secure administration.
 - [x] Verify mobile/desktop browsing, cart, checkout and data isolation.

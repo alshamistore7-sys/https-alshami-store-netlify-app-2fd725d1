@@ -13,10 +13,9 @@ import {
 import { useShop } from "@/store/context/ShopContext";
 import { StoreBrand } from "./StoreBrand";
 import { Link } from "./Link";
-import { categories } from "@/store/data/catalog";
 
 export function Footer() {
-  const { profile } = useShop();
+  const { profile, categories } = useShop();
   const policies = [
     { label: "من نحن", to: "/about" },
     { label: "سياسة الخصوصية", to: "/policy/privacy" },
@@ -30,7 +29,7 @@ export function Footer() {
       <div className="border-b border-primary-foreground/10">
         <div className="container-shop grid grid-cols-2 gap-4 py-8 text-center md:grid-cols-4">
           {[
-            { icon: Truck, title: "شحن سريع", text: "لجميع مناطق المملكة" },
+            { icon: Truck, title: "التوصيل", text: "للمناطق المتاحة في اليمن" },
             { icon: CreditCard, title: "دفع آمن", text: "الدفع عند الاستلام" },
             { icon: ShieldCheck, title: "منتجات أصلية", text: "ضمان الجودة 100%" },
             { icon: RotateCcw, title: "إرجاع مرن", text: "خلال 14 يوماً" },

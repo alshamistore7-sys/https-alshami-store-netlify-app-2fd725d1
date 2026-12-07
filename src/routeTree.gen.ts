@@ -23,6 +23,7 @@ import { Route as OffersRouteImport } from './routes/offers'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as TrackRouteImport } from './routes/track'
+import { Route as BrandBrandIdRouteImport } from './routes/brand.$brandId'
 import { Route as CategoryCategoryIdRouteImport } from './routes/category.$categoryId'
 import { Route as PolicyPolicyIdRouteImport } from './routes/policy.$policyId'
 import { Route as ProductProductIdRouteImport } from './routes/product.$productId'
@@ -97,6 +98,11 @@ const TrackRoute = TrackRouteImport.update({
   path: '/track',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BrandBrandIdRoute = BrandBrandIdRouteImport.update({
+  id: '/brand/$brandId',
+  path: '/brand/$brandId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CategoryCategoryIdRoute = CategoryCategoryIdRouteImport.update({
   id: '/category/$categoryId',
   path: '/category/$categoryId',
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/orders': typeof OrdersRoute
   '/search': typeof SearchRoute
   '/track': typeof TrackRoute
+  '/brand/$brandId': typeof BrandBrandIdRoute
   '/category/$categoryId': typeof CategoryCategoryIdRoute
   '/policy/$policyId': typeof PolicyPolicyIdRoute
   '/product/$productId': typeof ProductProductIdRoute
@@ -147,6 +154,7 @@ export interface FileRoutesByTo {
   '/orders': typeof OrdersRoute
   '/search': typeof SearchRoute
   '/track': typeof TrackRoute
+  '/brand/$brandId': typeof BrandBrandIdRoute
   '/category/$categoryId': typeof CategoryCategoryIdRoute
   '/policy/$policyId': typeof PolicyPolicyIdRoute
   '/product/$productId': typeof ProductProductIdRoute
@@ -167,6 +175,7 @@ export interface FileRoutesById {
   '/orders': typeof OrdersRoute
   '/search': typeof SearchRoute
   '/track': typeof TrackRoute
+  '/brand/$brandId': typeof BrandBrandIdRoute
   '/category/$categoryId': typeof CategoryCategoryIdRoute
   '/policy/$policyId': typeof PolicyPolicyIdRoute
   '/product/$productId': typeof ProductProductIdRoute
@@ -188,6 +197,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/search'
     | '/track'
+    | '/brand/$brandId'
     | '/category/$categoryId'
     | '/policy/$policyId'
     | '/product/$productId'
@@ -207,6 +217,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/search'
     | '/track'
+    | '/brand/$brandId'
     | '/category/$categoryId'
     | '/policy/$policyId'
     | '/product/$productId'
@@ -226,6 +237,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/search'
     | '/track'
+    | '/brand/$brandId'
     | '/category/$categoryId'
     | '/policy/$policyId'
     | '/product/$productId'
@@ -246,6 +258,7 @@ export interface RootRouteChildren {
   OrdersRoute: typeof OrdersRoute
   SearchRoute: typeof SearchRoute
   TrackRoute: typeof TrackRoute
+  BrandBrandIdRoute: typeof BrandBrandIdRoute
   CategoryCategoryIdRoute: typeof CategoryCategoryIdRoute
   PolicyPolicyIdRoute: typeof PolicyPolicyIdRoute
   ProductProductIdRoute: typeof ProductProductIdRoute
@@ -351,6 +364,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TrackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/brand/$brandId': {
+      id: '/brand/$brandId'
+      path: '/brand/$brandId'
+      fullPath: '/brand/$brandId'
+      preLoaderRoute: typeof BrandBrandIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/category/$categoryId': {
       id: '/category/$categoryId'
       path: '/category/$categoryId'
@@ -390,6 +410,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrdersRoute: OrdersRoute,
   SearchRoute: SearchRoute,
   TrackRoute: TrackRoute,
+  BrandBrandIdRoute: BrandBrandIdRoute,
   CategoryCategoryIdRoute: CategoryCategoryIdRoute,
   PolicyPolicyIdRoute: PolicyPolicyIdRoute,
   ProductProductIdRoute: ProductProductIdRoute,

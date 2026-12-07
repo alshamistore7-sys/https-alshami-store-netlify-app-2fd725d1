@@ -4,11 +4,10 @@ import { useState } from "react";
 import { Pencil, Plus, Trash2, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useShop } from "@/store/context/ShopContext";
-import { categories } from "@/store/data/catalog";
 import type { Product } from "@/store/types";
 
 export function AdminProductsSection() {
-  const { products, upsertProduct, deleteProduct, price, showToast, profile } = useShop();
+  const { products, upsertProduct, deleteProduct, price, showToast, profile, categories, catalog } = useShop();
   const [draft, setDraft] = useState<Product | null>(null);
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
@@ -95,6 +94,7 @@ export function AdminProductsSection() {
               ))}
             </select>
           </label>
+          <label>الماركة المسجلة<select className="input-shop" value={draft.brandId ?? ""} onChange={(e) => setDraft({ ...draft, brandId: e.target.value || undefined, brand: catalog.brands.find((b) => b.id === e.target.value)?.name ?? draft.brand })}><option value="">بدون ماركة مسجلة</option>{catalog.brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
           <label>
             سعر البيع (ريال سعودي)
             <input

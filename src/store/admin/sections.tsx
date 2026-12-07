@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, Download, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronLeft } from "lucide-react";
+import { AdminRecoverySection } from "@/store/views/AdminRecoverySection";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useShop } from "@/store/context/ShopContext";
@@ -305,81 +306,4 @@ export function AuditSection() {
   );
 }
 
-/** Tables that can be exported and restored, keyed by their primary key column. */
-export const BACKUP_TABLES = [
-  ["products", "المنتجات", "id"], ["categories", "الأقسام", "id"], ["brands", "الماركات", "id"], ["product_options", "الألوان والمقاسات", "id"],
-  ["orders", "الطلبات", "id"], ["order_items", "عناصر الطلبات", "id"], ["customers", "العملاء", "id"], ["coupons", "الكوبونات", "id"],
-  ["banners", "البانرات", "id"], ["reviews", "التقييمات", "id"], ["delivery_zones", "التوصيل", "id"], ["payment_methods", "طرق الدفع", "id"],
-  ["app_settings", "الإعدادات والعملات والمظهر", "key"],
-] as const;
-type T = (typeof BACKUP_TABLES)[number][0];
-const loose = supabase as unknown as { from: (t: string) => { select: (c: string) => { limit: (n: number) => Promise<{ data: unknown[] | null; error: { message: string } | null }> }; upsert: (v: unknown, o: { onConflict: string }) => Promise<{ error: { message: string } | null }> } };
-
-function saveFile(name: string, data: unknown) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-export function BackupSection() {
-  const { showToast } = useShop();
-  const [busy, setBusy] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-  async function exportTables(tables: T[]) {
-    setBusy(true);
-    const out: Record<string, unknown[]> = {};
-    for (const t of tables) {
-      const { data, error } = await loose.from(t).select("*").limit(10000);
-      if (error) { setBusy(false); return showToast(`تعذر تصدير ${t}: ${error.message}`); }
-      out[t] = data ?? [];
-    }
-    const media = await supabase.storage.from("store-media").list("", { limit: 1000 });
-    const files: string[] = [];
-    for (const dir of media.data ?? []) {
-      const sub = await supabase.storage.from("store-media").list(dir.name, { limit: 1000 });
-      for (const f of sub.data ?? []) files.push(`${dir.name}/${f.name}`);
-    }
-    setBusy(false);
-    saveFile(`alshami-backup-${tables.length > 1 ? "full" : tables[0]}-${new Date().toISOString().slice(0, 10)}.json`, { version: 1, created_at: new Date().toISOString(), tables: out, media_files: files });
-    showToast("تم تنزيل النسخة الاحتياطية");
-  }
-  async function restore(file: File | undefined) {
-    if (!file) return;
-    let parsed: { tables?: Record<string, unknown[]> };
-    try { parsed = JSON.parse(await file.text()) as typeof parsed; } catch { return showToast("الملف غير صالح"); }
-    const tables = parsed.tables ?? {};
-    const names = BACKUP_TABLES.filter(([t]) => Array.isArray(tables[t]));
-    if (!names.length) return showToast("لا توجد بيانات قابلة للاستعادة في الملف");
-    const summary = names.map(([t, l]) => `${l}: ${tables[t]?.length ?? 0}`).join("\n");
-    if (!window.confirm(`سيتم دمج هذه السجلات (إضافة الجديد وتحديث الموجود بنفس المعرّف، دون حذف أي شيء):\n${summary}\n\nهل تريد المتابعة؟`)) return;
-    setBusy(true);
-    for (const [t, l, pk] of names) {
-      const rows = tables[t] ?? [];
-      if (!rows.length) continue;
-      const { error } = await loose.from(t).upsert(rows, { onConflict: pk });
-      if (error) { setBusy(false); return showToast(`توقفت الاستعادة عند ${l}: ${error.message}`); }
-    }
-    setBusy(false);
-    showToast("تمت الاستعادة بنجاح");
-  }
-  return (
-    <section className="flex flex-col gap-5">
-      <h2 className="text-xl font-bold">النسخ الاحتياطي والاستعادة</h2>
-      <div className="flex flex-wrap gap-3">
-        <Button variant="shop" size="unstyled" disabled={busy} onClick={() => void exportTables(BACKUP_TABLES.map((x) => x[0]))}><Download />نسخة شاملة</Button>
-        <Button variant="outline" disabled={busy} onClick={() => fileRef.current?.click()}><Upload />استيراد واستعادة</Button>
-        <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="ملف النسخة الاحتياطية" onChange={(e) => { void restore(e.target.files?.[0]); e.target.value = ""; }} />
-      </div>
-      <h3 className="font-bold">نسخ مستقلة لكل قسم</h3>
-      <div className="flex flex-wrap gap-2">
-        {BACKUP_TABLES.map(([t, l]) => (
-          <Button key={t} variant="outline" disabled={busy} onClick={() => void exportTables([t])}><Download />{l}</Button>
-        ))}
-      </div>
-      <p className="text-sm text-ink-700/70">الاستعادة تضيف وتحدّث فقط ولا تحذف شيئاً. ملفات الصور نفسها تبقى محفوظة في مساحة التخزين، والنسخة تحتوي روابطها وقائمة بأسمائها. حسابات العملاء وكلمات المرور لا تدخل في هذا الملف.</p>
-    </section>
-  );
-}
+export const BackupSection = AdminRecoverySection;

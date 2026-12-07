@@ -1,4 +1,4 @@
-export type CategoryId = "women-perfumes" | "men-perfumes" | "makeup" | "skincare" | "haircare";
+export type CategoryId = string;
 
 export interface Category {
   id: CategoryId;
@@ -24,6 +24,8 @@ export interface Product {
   id: string;
   name: string;
   brand: string;
+  brandId?: string | undefined;
+  subcategoryId?: string | undefined;
   category: CategoryId;
   price: number;
   oldPrice?: number | undefined;

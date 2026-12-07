@@ -822,6 +822,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      media_section: { Args: { path: string }; Returns: string }
       place_order: { Args: { input: Json }; Returns: Json }
       preview_coupon: {
         Args: { coupon_code: string; items: Json }
