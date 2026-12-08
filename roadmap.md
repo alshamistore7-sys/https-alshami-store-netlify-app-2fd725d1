@@ -1,5 +1,11 @@
 # Store migration
 
+## Current request — order management phase one and sharing
+- [ ] Add order event timeline with authorized actor names, status/date filters and shipping CSV selection.
+- [ ] Add shipping fields and atomic, once-only cancellation/restocking after inventory inspection.
+- [ ] Preserve existing product URLs and add native/WhatsApp/copy sharing with SSR product metadata.
+- [ ] Verify database permissions, inventory idempotency and desktop/mobile UI; document results without publishing.
+
 ## Completion review — December 2026
 - [ ] Connect public categories, brands, banners, offers and approved reviews.
 - [ ] Audit database permissions and administrative access.
