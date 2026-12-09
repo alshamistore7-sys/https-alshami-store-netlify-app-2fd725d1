@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
-import {
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
   LayoutDashboard,
   Package,
   ShoppingCart,
