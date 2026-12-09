@@ -7,8 +7,10 @@ import {
   Heart,
   Truck,
   ShieldCheck,
-  RotateCcw,
-  CheckCircle2,
+RotateCcw,
+CheckCircle2,
+Share2,
+Link2,
 } from "lucide-react";
 import { StarRating } from "@/store/components/ProductCard";
 import { Link } from "@/store/components/Link";
@@ -16,7 +18,7 @@ import { useShop } from "@/store/context/ShopContext";
 import { StoreReviews } from "@/store/components/StoreReviews";
 import { availableVariants, effectivePrice, findVariant } from "@/store/lib/variants";
 import type { Product } from "@/store/types";
-
+import { productUrl, whatsappShareUrl } from "@/store/lib/product-sharing";
 export function ProductPage({ product }: { product: Product }) {
   const { addToCart, toggleFavorite, isFavorite, showToast, price: formatPrice, categories } = useShop();
   const sizeVariants = useMemo(() => availableVariants(product, "size"), [product]);
@@ -46,6 +48,21 @@ export function ProductPage({ product }: { product: Product }) {
     } else {
       setSelectedSize(id);
       setActiveImage(0);
+    }
+  };
+  const handleShare = () => {
+    const url = productUrl(window.location.origin, product.id);
+    const shareUrl = whatsappShareUrl(url, product.name, formatPrice(price));
+    window.open(shareUrl, "_blank");
+  };
+
+  const handleCopyLink = async () => {
+    const url = productUrl(window.location.origin, product.id);
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("تم نسخ رابط المنتج!");
+    } catch {
+      showToast("تعذر نسخ الرابط");
     }
   };
 
@@ -262,7 +279,26 @@ export function ProductPage({ product }: { product: Product }) {
             >
               {fav ? <CheckCircle2 size={20} /> : <Heart size={20} />}
             </Button>
-          </div>
+          </div> <div className="mt-2 flex flex-wrap items-center gap-3">
+  <Button
+    variant="unstyled"
+    size="unstyled"
+    type="button"
+    onClick={handleShare}
+    className="flex flex-1 items-center justify-center gap-2 rounded-full border-2 border-green-500 bg-green-50 px-4 py-3 text-sm font-bold text-green-700"
+  >
+    <Share2 size={18} /> مشاركة عبر واتساب
+  </Button>
+  <Button
+    variant="unstyled"
+    size="unstyled"
+    type="button"
+    onClick={handleCopyLink}
+    className="flex flex-1 items-center justify-center gap-2 rounded-full border-2 border-ink-100 bg-card px-4 py-3 text-sm font-bold text-ink-700"
+  >
+    <Link2 size={18} /> نسخ الرابط
+  </Button>
+</div>
 
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {[
