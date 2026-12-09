@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>أداة تجهيز أيقونات التطبيق</title>
+    <style>
+        body { font-family: system-ui, sans-serif; padding: 20px; text-align: center; background: #fcfaf6; color: #3e3832; }
+        .upload-box { border: 2px dashed #6b2f4f; padding: 30px; border-radius: 12px; background: white; margin-bottom: 20px; cursor: pointer; }
+        .upload-box input { display: none; }
+        .upload-box label { cursor: pointer; font-weight: bold; color: #6b2f4f; font-size: 18px; display: block; }
+        button { background: #287b79; color: white; padding: 15px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; width: 100%; margin-bottom: 10px; cursor: pointer; display: none; }
+        button:active { background: #1f6361; }
+        img { max-width: 120px; max-height: 120px; margin: 10px auto; border-radius: 10px; display: none; object-fit: contain; background: white; border: 1px solid #eee; }
+        .status { color: #287b79; margin: 15px 0; font-weight: bold; display: none; }
+    </style>
+</head>
+<body>
+    <h2>أداة تجهيز أيقونات التطبيق</h2>
+    <p>اختر صورة الشعار من معرض هاتفك:</p>
+    
+    <div class="upload-box">
+        <input type="file" id="fileInput" accept="image/*" onchange="handleImageUpload(event)">
+        <label for="fileInput">📸 اضغط هنا لاختيار الصورة</label>
+    </div>
+
+    <img id="preview">
+    <p class="status" id="statusMsg">تم تحميل الصورة بنجاح! اضغط للتنزيل:</p>
+    
+    <div id="buttons" style="display:none;">
+        <button onclick="download(192)">تحميل أيقونة 192×192</button>
+        <button onclick="download(512)">تحميل أيقونة 512×512</button>
+    </div>
+
+    <script>
+        let imgObj = new Image();
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                imgObj.src = e.target.result;
+                imgObj.onload = function() {
+                    const preview = document.getElementById('preview');
+                    preview.src = imgObj.src;
+                    preview.style.display = 'block';
+                    
+                    document.getElementById('statusMsg').style.display = 'block';
+                    document.getElementById('buttons').style.display = 'block';
+                };
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function download(size) {
+            if (!imgObj.src) return;
+            
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.fillStyle = "#fcfaf6";
+            ctx.fillRect(0, 0, size, size);
+
+            const scale = Math.min(size / imgObj.width, size / imgObj.height);
+            const w = imgObj.width * scale;
+            const h = imgObj.height * scale;
+            const x = (size - w) / 2;
+            const y = (size - h) / 2;
+
+            ctx.drawImage(imgObj, x, y, w, h);
+
+            const link = document.createElement('a');
+            link.download = `icon-${size}x${size}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+    </script>
+</body>
+</html>
