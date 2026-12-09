@@ -4,12 +4,15 @@ import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { Toast } from "./ProductCard";
 import { BottomNav } from "./BottomNav";
+import { FloatingWhatsApp } from "@/components/FloatingWhatsApp";
 import { useShop } from "@/store/context/ShopContext";
 import type { ReactNode } from "react";
+
 export function StoreLayout({ children }: { children: ReactNode }) {
   const { toast, showToast, profile } = useShop();
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+
   useEffect(() => {
     if (window.location.hash.startsWith("#/")) {
       const path = window.location.hash.slice(1);
@@ -17,6 +20,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       void router.navigate({ to: path });
     }
   }, [router]);
+
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty("--store-primary", profile.primaryColor);
@@ -32,6 +36,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
     profile.accentColor,
     profile.font,
   ]);
+
   return (
     <div dir="rtl" className="pb-16 lg:pb-0">
       <Header
@@ -42,6 +47,10 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       <main className="min-h-[60vh]">{children}</main>
       <Footer />
       <BottomNav activeRoute={pathname} />
+      
+      {/* زر واتساب العائم */}
+      <FloatingWhatsApp />
+      
       {toast && <Toast message={toast} onClose={() => showToast("")} />}
     </div>
   );
