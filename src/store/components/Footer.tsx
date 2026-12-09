@@ -1,21 +1,59 @@
-import {
-  Phone,
-  Mail,
-  MapPin,
-  Instagram,
-  Twitter,
-  Facebook,
-  CreditCard,
-  Truck,
-  ShieldCheck,
-  RotateCcw,
-} from "lucide-react";
+import { Phone, Mail, MapPin } from "lucide-react";
 import { useShop } from "@/store/context/ShopContext";
 import { StoreBrand } from "./StoreBrand";
 import { Link } from "./Link";
+import { InstallPWA } from "@/components/InstallPWA";
+import { getWhatsAppLink, getPhoneLink, isValidSocialUrl } from "@/components/whatsapp";
+
+type SocialKey = "instagram" | "facebook" | "x" | "tiktok";
+
+const SOCIALS: Array<{ key: SocialKey; label: string }> = [
+  { key: "instagram", label: "إنستغرام" },
+  { key: "facebook", label: "فيسبوك" },
+  { key: "x", label: "إكس" },
+  { key: "tiktok", label: "تيك توك" },
+];
+
+function SocialIcon({ name, className }: { name: SocialKey; className?: string }) {
+  switch (name) {
+    case "instagram":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+        </svg>
+      );
+    case "facebook":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+          <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+        </svg>
+      );
+    case "tiktok":
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+        </svg>
+      );
+    case "x":
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
 
 export function Footer() {
   const { profile, categories } = useShop();
+
+  const whatsappLink = getWhatsAppLink(profile.whatsapp);
+  const phoneLink = getPhoneLink(profile.phone);
+  const validSocials = SOCIALS.filter(({ key }) => isValidSocialUrl(profile[key], key));
+
   const policies = [
     { label: "من نحن", to: "/about" },
     { label: "سياسة الخصوصية", to: "/policy/privacy" },
@@ -26,25 +64,6 @@ export function Footer() {
 
   return (
     <footer className="mt-20 bg-ink-900 text-brand-100/80">
-      <div className="border-b border-primary-foreground/10">
-        <div className="container-shop grid grid-cols-2 gap-4 py-8 text-center md:grid-cols-4">
-          {[
-            { icon: Truck, title: "التوصيل", text: "للمناطق المتاحة في اليمن" },
-            { icon: CreditCard, title: "دفع آمن", text: "الدفع عند الاستلام" },
-            { icon: ShieldCheck, title: "منتجات أصلية", text: "ضمان الجودة 100%" },
-            { icon: RotateCcw, title: "إرجاع مرن", text: "خلال 14 يوماً" },
-          ].map(({ icon: Icon, title, text }) => (
-            <div key={title} className="flex flex-col items-center gap-2">
-              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-card/5 text-brand-400">
-                <Icon size={22} />
-              </span>
-              <span className="font-bold text-primary-foreground">{title}</span>
-              <span className="text-xs">{text}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
       <div className="container-shop grid gap-10 py-12 md:grid-cols-4">
         <div className="flex flex-col gap-4">
           <StoreBrand />
@@ -80,10 +99,10 @@ export function Footer() {
         <div>
           <h4 className="mb-4 font-bold text-primary-foreground">تواصل معنا</h4>
           <ul className="flex flex-col gap-3 text-sm">
-            {profile.phone && (
+            {profile.phone && phoneLink && (
               <li className="flex gap-2">
                 <Phone size={16} />
-                <a dir="ltr" href={`tel:${profile.phone.replace(/[^+\d]/g, "")}`}>
+                <a dir="ltr" href={phoneLink}>
                   {profile.phone}
                 </a>
               </li>
@@ -102,33 +121,45 @@ export function Footer() {
                 <span>{profile.address}</span>
               </li>
             )}
-            {profile.whatsapp && (
+            {whatsappLink && (
               <li>
-                <a
-                  href={`https://wa.me/${profile.whatsapp.replace(/\D/g, "")}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
                   واتساب
                 </a>
               </li>
             )}
-            {[
-              { key: "instagram", label: "إنستغرام" },
-              { key: "facebook", label: "فيسبوك" },
-              { key: "x", label: "إكس" },
-              { key: "tiktok", label: "تيك توك" },
-            ].map(({ key, label }) => {
-              const url = profile[key as "instagram" | "facebook" | "x" | "tiktok"];
-              return url ? (
-                <li key={key}>
-                  <a href={url} target="_blank" rel="noopener noreferrer">
-                    {label}
-                  </a>
-                </li>
-              ) : null;
-            })}
+            {validSocials.length > 0 && (
+              <li>
+                <div className="flex items-center gap-3 pt-1">
+                  {validSocials.map(({ key, label }) => {
+                    const url = profile[key];
+                    if (!url) return null;
+                    return (
+                      <a
+                        key={key}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={label}
+                        title={label}
+                        className="text-brand-100/70 transition-colors hover:text-brand-300"
+                      >
+                        <SocialIcon name={key} className="h-5 w-5" />
+                      </a>
+                    );
+                  })}
+                </div>
+              </li>
+            )}
           </ul>
+        </div>
+      </div>
+
+      <div className="border-t border-primary-foreground/10">
+        <div className="container-shop flex flex-col items-center gap-3 py-8 text-center">
+          <h4 className="font-bold text-primary-foreground">ثبّت متجرنا على هاتفك</h4>
+          <p className="text-xs text-brand-100/80">تسوّق بسهولة وابقَ على اطلاع بالعروض</p>
+          <InstallPWA variant="footer" />
         </div>
       </div>
 
