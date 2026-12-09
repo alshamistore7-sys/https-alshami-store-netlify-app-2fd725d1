@@ -1,0 +1,27 @@
+{
+  "name": "الشامي ستور للعطور والتجميل",
+  "short_name": "الشامي ستور",
+  "description": "عطور ومستحضرات تجميل وعناية مختارة بجودة أصلية وذوق راقٍ.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "theme_color": "#6b2f4f",
+  "background_color": "#fcfaf6",
+  "icons": [
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
