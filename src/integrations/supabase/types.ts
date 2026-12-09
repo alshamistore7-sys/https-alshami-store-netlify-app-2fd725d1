@@ -112,63 +112,110 @@ export type Database = {
       }
       brands: {
         Row: {
+          category_id: string | null
+          color: string | null
           created_at: string | null
+          description: string | null
+          icon: string | null
           id: string
           image: string | null
           is_visible: boolean
           name: string
+          seo_description: string | null
+          seo_title: string | null
+          slug: string | null
           sort_order: number
         }
         ComputedFields: never
         Insert: {
+          category_id?: string | null
+          color?: string | null
           created_at?: string | null
+          description?: string | null
+          icon?: string | null
           id?: string
           image?: string | null
           is_visible?: boolean
           name: string
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string | null
           sort_order?: number
         }
         Update: {
+          category_id?: string | null
+          color?: string | null
           created_at?: string | null
+          description?: string | null
+          icon?: string | null
           id?: string
           image?: string | null
           is_visible?: boolean
           name?: string
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string | null
           sort_order?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "brands_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       categories: {
         Row: {
+          color: string | null
           created_at: string | null
           description: string | null
+          icon: string | null
           id: string
           image: string | null
           is_visible: boolean
           name: string
           parent_id: string | null
+          seo_description: string | null
+          seo_keywords: string | null
+          seo_title: string | null
           sort_order: number
+          type: string
         }
         ComputedFields: never
         Insert: {
+          color?: string | null
           created_at?: string | null
           description?: string | null
+          icon?: string | null
           id?: string
           image?: string | null
           is_visible?: boolean
           name: string
           parent_id?: string | null
+          seo_description?: string | null
+          seo_keywords?: string | null
+          seo_title?: string | null
           sort_order?: number
+          type?: string
         }
         Update: {
+          color?: string | null
           created_at?: string | null
           description?: string | null
+          icon?: string | null
           id?: string
           image?: string | null
           is_visible?: boolean
           name?: string
           parent_id?: string | null
+          seo_description?: string | null
+          seo_keywords?: string | null
+          seo_title?: string | null
           sort_order?: number
+          type?: string
         }
         Relationships: [
           {

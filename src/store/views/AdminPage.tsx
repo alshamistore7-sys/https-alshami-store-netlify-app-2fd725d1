@@ -27,7 +27,7 @@ import {
   Star,
   History,
 } from "lucide-react";
-import { AuditSection, BackupSection, BannersSection, BrandsSection, CategoriesSection, CouponsSection, DeliverySection, OptionsSection, PaymentsSection, ReviewsSection, TeamSection } from "@/store/admin/sections";
+import { AuditSection, BackupSection, BannersSection, CouponsSection, DeliverySection, OptionsSection, PaymentsSection, ReviewsSection, TeamSection } from "@/store/admin/sections";
 import { useShop } from "@/store/context/ShopContext";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -42,6 +42,7 @@ import { productCostPrice } from "@/store/lib/currency";
 import { StoreBrand } from "@/store/components/StoreBrand";
 import { AdminIdentitySection, AdminCurrenciesSection } from "./AdminIdentitySection";
 import { AdminProductsSection } from "./AdminProductsSection";
+import CategoriesPage from "./CategoriesPage";
 import { StatusBadge, statusLabel } from "./CustomerPages";
 import { Link } from "@/store/components/Link";
 import { sectionAccess, type StoreRole, type StaffPermission } from "@/store/lib/admin-access";
@@ -274,8 +275,7 @@ export function AdminDashboardPage() {
       {tab === "currencies" && <AdminCurrenciesSection />}
       {tab === "appearance" && <AdminIdentitySection />}
       {tab === "backup" && <BackupSection />}
-      {tab === "categories" && <CategoriesSection />}
-      {tab === "brands" && <BrandsSection />}
+      {(tab === "categories" || tab === "brands") && <CategoriesPage initialTab={tab} />}
       {tab === "options" && <OptionsSection />}
       {tab === "delivery" && <DeliverySection />}
       {tab === "payments" && <PaymentsSection />}
