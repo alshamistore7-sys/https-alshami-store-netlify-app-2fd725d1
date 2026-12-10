@@ -35,3 +35,18 @@ export function totalStock(product: Product): number {
   if (variants.length === 0) return product.inStock ? 99 : 0;
   return variants.reduce((sum, v) => (v.available ? sum + v.stock : sum), 0);
 }
+
+export function purchaseSelection(product: Product, size?: string, color?: string) {
+  const variants = product.variants ?? [];
+  const selected = [size, color].filter((id): id is string => Boolean(id));
+  const ready = (["size", "color"] as const).every((type) =>
+    !variants.some((v) => v.type === type) || variants.some((v) =>
+      v.type === type && v.id === (type === "size" ? size : color) && v.available && v.stock > 0,
+    ),
+  );
+  const variantId = selected.join("|") || undefined;
+  const stock = Math.max(0, Math.min(product.stock ?? 99, ...selected.map((id) =>
+    variants.find((v) => v.id === id)?.stock ?? 0,
+  )));
+  return { variantId, ready: ready && product.inStock, stock, price: effectivePrice(product, variantId) };
+}

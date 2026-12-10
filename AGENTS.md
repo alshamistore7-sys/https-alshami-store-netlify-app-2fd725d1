@@ -33,6 +33,8 @@ use the editor.
 
 ## Store architecture
 
+- Use the shared storefront product-grid style and ProductOptionsDialog for card purchases; this keeps list layouts and required-option selection consistent without affecting administration.
+
 - Keep imported store views under `src/store/views` and navigation in TanStack file routes; this preserves the storefront without a hash-based page switcher.
 - Use the generated Cloud client with database-enforced authorization and atomic checkout RPCs; never accept browser-supplied totals or administrative roles.
 - Keep legacy-to-Cloud identity mapping private and link only one verified email match; this preserves ownership without trusting client identity claims.

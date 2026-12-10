@@ -1,5 +1,10 @@
 # Store migration
 
+## Current request — storefront product cards
+- [ ] Unify all storefront product lists to two balanced columns and replace cart icons.
+- [ ] Add required-option selection dialog without changing cart or database authorization.
+- [ ] Verify mobile/desktop lists, direct additions and size/color additions; preserve administration.
+
 ## Current request — independent administration
 - [x] Add Owner-only account entry resolved by admin_role without changing authorization.
 - [x] Isolate /admin from storefront chrome and add grouped desktop/mobile navigation for existing sections only.
