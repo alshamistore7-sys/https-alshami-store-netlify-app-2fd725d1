@@ -140,6 +140,7 @@ function RootComponent() {
       window.addEventListener("load", register, { once: true });
       return () => window.removeEventListener("load", register);
     }
+    return undefined;
   }, []);
 
   return (
