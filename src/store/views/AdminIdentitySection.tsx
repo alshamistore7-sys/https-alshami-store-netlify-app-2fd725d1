@@ -1,3 +1,11 @@
+import { useEffect, useState } from "react";
+import { Save, Plus, Image, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useShop } from "@/store/context/ShopContext";
+import { dbSaveSetting } from "@/store/lib/db";
+import { uploadImage } from "@/store/lib/media";
+import { profileSchema, currenciesSchema, type StoreProfile } from "@/store/lib/settings";
+
 export function AdminIdentitySection() {
   const { profile, refreshSettings, showToast } = useShop();
 
