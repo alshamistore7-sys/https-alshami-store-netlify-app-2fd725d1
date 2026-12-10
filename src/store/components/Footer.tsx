@@ -98,6 +98,7 @@ export function Footer() {
 
         <div>
           <h4 className="mb-4 font-bold text-primary-foreground">تواصل معنا</h4>
+
           <ul className="flex flex-col gap-3 text-sm">
             {profile.phone && phoneLink && (
               <li className="flex gap-2">
@@ -107,6 +108,7 @@ export function Footer() {
                 </a>
               </li>
             )}
+
             {profile.email && (
               <li className="flex min-w-0 gap-2">
                 <Mail size={16} />
@@ -115,12 +117,14 @@ export function Footer() {
                 </a>
               </li>
             )}
+
             {profile.address && (
               <li className="flex gap-2">
                 <MapPin size={16} />
                 <span>{profile.address}</span>
               </li>
             )}
+
             {whatsappLink && (
               <li>
                 <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
@@ -128,37 +132,43 @@ export function Footer() {
                 </a>
               </li>
             )}
-            {validSocials.length > 0 && (
-              <li>
-                <div className="flex items-center gap-3 pt-1">
-                  {validSocials.map(({ key, label }) => {
-                    const url = profile[key];
-                    if (!url) return null;
-                    return (
-                      <a
-                        key={key}
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={label}
-                        title={label}
-                        className="text-brand-100/70 transition-colors hover:text-brand-300"
-                      >
-                        <SocialIcon name={key} className="h-5 w-5" />
-                      </a>
-                    );
-                  })}
-                </div>
-              </li>
-            )}
           </ul>
+
+          {validSocials.length > 0 && (
+            <div className="mt-6">
+              <h4 className="mb-4 font-bold text-primary-foreground">تابعنا على</h4>
+
+              <div className="flex items-center gap-4">
+                {validSocials.map(({ key, label }) => {
+                  const url = profile[key];
+                  if (!url) return null;
+
+                  return (
+                    <a
+                      key={key}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={label}
+                      title={label}
+                      className="text-brand-100/70 transition-colors hover:text-brand-300"
+                    >
+                      <SocialIcon name={key} className="h-5 w-5" />
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
       <div className="border-t border-primary-foreground/10">
         <div className="container-shop flex flex-col items-center gap-3 py-8 text-center">
           <h4 className="font-bold text-primary-foreground">ثبّت متجرنا على هاتفك</h4>
-          <p className="text-xs text-brand-100/80">تسوّق بسهولة وابقَ على اطلاع بالعروض</p>
+          <p className="text-xs text-brand-100/80">
+            تسوّق بسهولة وابقَ على اطلاع بالعروض
+          </p>
           <InstallPWA variant="footer" />
         </div>
       </div>
@@ -168,4 +178,4 @@ export function Footer() {
       </div>
     </footer>
   );
-}
+          }
