@@ -1,5 +1,10 @@
 # Store migration
 
+## Current request — independent administration
+- [x] Add Owner-only account entry resolved by admin_role without changing authorization.
+- [x] Isolate /admin from storefront chrome and add grouped desktop/mobile navigation for existing sections only.
+- [x] Run role, route, layout and browser checks; report results without publication.
+
 ## Current request — order management phase one and sharing
 - [ ] Add order event timeline with authorized actor names, status/date filters and shipping CSV selection.
 - [ ] Add shipping fields and atomic, once-only cancellation/restocking after inventory inspection.

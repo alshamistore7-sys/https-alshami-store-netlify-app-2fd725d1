@@ -41,3 +41,5 @@ use the editor.
 - Fetch public catalog content through a publishable-key server function with explicit safe projections; this keeps SSR independent of browser sessions.
 - Use Cloud's native full export and snapshot recovery for complete database/auth backups, and separate Storage downloads; table CSVs are not restorable full backups.
 - Administrative UI permissions mirror database roles for display only; database policies and atomic checkout remain the authorization boundary.
+- Resolve account-entry visibility through admin_role and scope its result to the current authenticated identity; this prevents stale owner controls after account changes.
+- Keep the administrative shell under src/store/admin and bypass the storefront shell for /admin and its descendants; this isolates navigation without duplicating routes or changing section permissions.

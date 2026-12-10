@@ -37,6 +37,15 @@ export function StoreLayout({ children }: { children: ReactNode }) {
     profile.font,
   ]);
 
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return (
+      <div dir="rtl" className="min-h-dvh bg-background text-foreground">
+        {children}
+        {toast && <Toast message={toast} onClose={() => showToast("")} />}
+      </div>
+    );
+  }
+
   return (
     <div dir="rtl" className="pb-16 lg:pb-0">
       <Header

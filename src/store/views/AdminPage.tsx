@@ -53,6 +53,7 @@ import {
 
 import type { DbOrderRecord } from "@/store/lib/db";
 import { StoreBrand } from "@/store/components/StoreBrand";
+import { AdminShell, type AdminNavGroup } from "@/store/admin/AdminShell";
 import {
   AdminIdentitySection,
   AdminCurrenciesSection,
@@ -252,6 +253,17 @@ const NAV = [
 
 type NavId = (typeof NAV)[number]["id"];
 
+const NAV_GROUPS: AdminNavGroup<NavId>[] = [
+  { label: "الرئيسية", icon: LayoutDashboard, ids: ["dashboard"] },
+  { label: "الكتالوج والمنتجات", icon: Package, ids: ["products", "categories", "brands", "options"] },
+  { label: "المبيعات والتوصيل", icon: ShoppingCart, ids: ["orders", "delivery", "payments"] },
+  { label: "العروض والتسويق", icon: Ticket, ids: ["coupons", "banners", "marketing", "whatsapp"] },
+  { label: "التقييمات", icon: Star, ids: ["reviews"] },
+  { label: "الفريق والأمان", icon: Users, ids: ["team", "audit"] },
+  { label: "المالية والتقارير", icon: BarChart3, ids: ["reports", "currencies"] },
+  { label: "المظهر والإعدادات", icon: Settings, ids: ["appearance", "settings", "backup"] },
+];
+
 const TAB_SECTIONS: Record<NavId, string> = {
   dashboard: "orders",
   products: "products",
@@ -398,51 +410,7 @@ export function AdminDashboardPage() {
   const outOfStock = products.filter((product) => !product.inStock).length;
 
   return (
-    <div className="container-shop py-8 pb-24">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <StoreBrand />
-
-          <h1 className="mt-4 text-3xl font-bold">
-            لوحة التحكم الإدارية
-          </h1>
-
-          <p className="text-ink-700/70">
-            إدارة {profile.name} — {orders.length} طلب
-          </p>
-        </div>
-
-        <Button
-          variant="unstyled"
-          size="unstyled"
-          type="button"
-          onClick={signOut}
-          className="btn-outline !text-destructive hover:!border-destructive"
-        >
-          <LogOut size={16} />
-          خروج
-        </Button>
-      </div>
-
-      <nav className="no-scrollbar mb-8 flex gap-2 overflow-x-auto pb-1">
-        {visibleNav.map(({ id, label, icon: Icon }) => (
-          <Button
-            variant="unstyled"
-            size="unstyled"
-            key={id}
-            type="button"
-            onClick={() => setTab(id)}
-            className={`flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-all ${
-              tab === id
-                ? "bg-ink-900 text-brand-300 shadow-card"
-                : "bg-card text-ink-700 hover:bg-muted"
-            }`}
-          >
-            <Icon size={16} />
-            {label}
-          </Button>
-        ))}
-      </nav>
+    <AdminShell items={visibleNav} groups={NAV_GROUPS} activeId={tab} onSelect={setTab} role={role} onSignOut={signOut}>
 
       {!accessReady ? (
         <p role="status">جارٍ التحقق من الصلاحيات...</p>
@@ -520,7 +488,7 @@ export function AdminDashboardPage() {
           </fieldset>
         </AdminEditContext.Provider>
       )}
-    </div>
+    </AdminShell>
   );
 }
 

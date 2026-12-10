@@ -13,6 +13,7 @@ import { effectivePrice, findVariant } from "@/store/lib/variants";
 import { normalizeSettings, displayBrand } from "@/store/lib/settings";
 import { formatPriceIn, type CurrencyCode } from "@/store/lib/currency";
 import { publicCatalogQuery } from "@/store/lib/catalog-query";
+import type { StoreRole } from "@/store/lib/admin-access";
 
 function useShopState() {
   const { data: rawProducts } = useSuspenseQuery(productQuery);
@@ -29,6 +30,20 @@ function useShopState() {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [resolvedRole, setResolvedRole] = useState<{ userId: string; role: StoreRole } | null>(null);
+  const userRole = resolvedRole?.userId === user?.id ? resolvedRole?.role ?? null : null;
+  useEffect(() => {
+    let active = true;
+    setResolvedRole(null);
+    if (!user) return;
+    const userId = user.id;
+    void Promise.resolve(supabase.rpc("admin_role")).then(({ data, error }) => {
+      if (!active || error) return;
+      const role = data === "owner" || data === "admin" || data === "staff" || data === "viewer" ? data : null;
+      setResolvedRole({ userId, role });
+    }).catch(() => { /* Fail closed: never display owner controls on an error. */ });
+    return () => { active = false; };
+  }, [user?.id]);
   const [authReady, setAuthReady] = useState(false);
   const [currency, setCurrency] = useState<CurrencyCode>(currencies.defaultCode);
   const customRates = Object.fromEntries(currencies.items.map((c) => [c.code, c.rate]));
@@ -159,6 +174,8 @@ function useShopState() {
     favorites,
     user,
     isAdmin,
+    userRole,
+    isOwner: userRole === "owner",
     authReady,
     refreshAdmin,
     currency,

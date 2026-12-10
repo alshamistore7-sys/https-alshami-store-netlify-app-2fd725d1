@@ -11,6 +11,7 @@ import {
   MapPin,
   Phone,
   User as UserIcon,
+  ShieldCheck,
 } from "lucide-react";
 import { useShop } from "@/store/context/ShopContext";
 import { Link } from "@/store/components/Link";
@@ -247,7 +248,7 @@ export function StatusBadge({ status }: { status: string }) {
 }
 
 export function AccountPage() {
-  const { user, favorites, cartCount, signOut, showToast } = useShop();
+  const { user, isOwner, favorites, cartCount, signOut, showToast } = useShop();
   const [name, setName] = useState(user?.name ?? "");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
@@ -341,6 +342,17 @@ export function AccountPage() {
             </Link>
           </div>
         </div>
+
+        {isOwner && (
+          <section className="card-shop mt-6 flex flex-col gap-4 p-6" aria-label="إدارة المتجر">
+            <span className="flex items-center gap-2 text-sm font-bold text-primary">
+              <ShieldCheck size={20} /> المدير العام (Owner)
+            </span>
+            <Button asChild variant="shop" className="w-full">
+              <Link to="/admin">دخول لوحة التحكم</Link>
+            </Button>
+          </section>
+        )}
 
         <div className="card-shop mt-6 flex flex-col gap-4 p-6">
           <h2 className="text-lg font-bold">البيانات الشخصية</h2>
