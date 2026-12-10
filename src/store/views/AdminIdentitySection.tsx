@@ -317,3 +317,165 @@ export function AdminIdentitySection() {
     </form>
   );
 }
+export function AdminCurrenciesSection() {
+  const { currencies, refreshSettings, showToast } = useShop();
+  const [draft, setDraft] = useState(currencies);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+
+    const parsed = currenciesSchema.safeParse(draft);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "راجع العملات");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      if (!(await dbSaveSetting("currencies", parsed.data))) {
+        throw new Error("تعذر حفظ العملات");
+      }
+      await refreshSettings();
+      showToast("تم حفظ العملات وأسعار الصرف");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذر الحفظ");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="mx-auto max-w-4xl space-y-6" onSubmit={save}>
+      <h2 className="text-2xl font-bold">العملات وأسعار الصرف</h2>
+
+      <label className="flex max-w-sm flex-col gap-2 text-sm font-semibold">
+        العملة الرئيسية للعرض
+        <select
+          aria-label="العملة الرئيسية للعرض"
+          className="input-shop"
+          value={draft.defaultCode}
+          onChange={(e) =>
+            setDraft({ ...draft, defaultCode: e.target.value })
+          }
+        >
+          {draft.items
+            .filter((c) => c.enabled)
+            .map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.label} ({c.code})
+              </option>
+            ))}
+        </select>
+      </label>
+
+      <p className="text-sm text-muted-foreground">
+        أسعار الصرف لكل 1 ريال سعودي؛ أسعار المنتجات والطلبات السابقة محفوظة بمرجعها الحالي.
+      </p>
+
+      <div className="divide-y border-y">
+        {draft.items.map((c, i) => {
+          const update = (patch: Partial<typeof c>) =>
+            setDraft({
+              ...draft,
+              items: draft.items.map((row, n) =>
+                n === i ? { ...row, ...patch } : row
+              ),
+            });
+
+          return (
+            <div key={i} className="grid grid-cols-2 gap-3 py-5 sm:grid-cols-5">
+              <label className="text-sm">
+                الرمز
+                <input
+                  aria-label={`رمز العملة ${i + 1}`}
+                  className="input-shop"
+                  maxLength={3}
+                  value={c.code}
+                  disabled={c.code === "SAR"}
+                  onChange={(e) => update({ code: e.target.value.toUpperCase() })}
+                />
+              </label>
+
+              <label className="text-sm">
+                الاسم
+                <input
+                  aria-label={`اسم العملة ${i + 1}`}
+                  className="input-shop"
+                  value={c.label}
+                  onChange={(e) => update({ label: e.target.value })}
+                />
+              </label>
+
+              <label className="text-sm">
+                رمز العرض
+                <input
+                  aria-label={`رمز العرض ${i + 1}`}
+                  className="input-shop"
+                  value={c.symbol}
+                  onChange={(e) => update({ symbol: e.target.value })}
+                />
+              </label>
+
+              <label className="text-sm">
+                سعر الصرف
+                <input
+                  aria-label={`سعر الصرف ${c.code}`}
+                  className="input-shop"
+                  type="number"
+                  step="any"
+                  min="0.000001"
+                  disabled={c.code === "SAR"}
+                  value={c.rate}
+                  onChange={(e) => update({ rate: Number(e.target.value) })}
+                />
+              </label>
+
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={c.enabled}
+                  disabled={c.code === "SAR" || c.code === draft.defaultCode}
+                  onChange={(e) => update({ enabled: e.target.checked })}
+                />
+                مفعلة
+              </label>
+            </div>
+          );
+        })}
+      </div>
+
+      {error && (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      )}
+
+      <div className="flex flex-wrap gap-3">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() =>
+            setDraft({
+              ...draft,
+              items: [
+                ...draft.items,
+                { code: "", label: "", symbol: "", rate: 1, enabled: true },
+              ],
+            })
+          }
+        >
+          <Plus size={18} />
+          إضافة عملة
+        </Button>
+
+        <Button variant="shop" size="unstyled" type="submit" disabled={busy}>
+          <Save size={18} />
+          {busy ? "جارٍ الحفظ..." : "حفظ العملات"}
+        </Button>
+      </div>
+    </form>
+  );
+}
