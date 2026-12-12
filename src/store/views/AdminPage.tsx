@@ -61,6 +61,7 @@ import {
 } from "./AdminIdentitySection";
 import { AdminProductsSection } from "./AdminProductsSection";
 import { InventorySection } from "@/store/admin/InventorySection";
+import { BulkPricingSection } from "@/store/admin/BulkPricingSection";
 import CategoriesPage from "./CategoriesPage";
 import { StatusBadge, statusLabel } from "./CustomerPages";
 
@@ -234,6 +235,7 @@ const NAV = [
   { id: "dashboard", label: "لوحة المعلومات", icon: LayoutDashboard },
   { id: "products", label: "المنتجات", icon: Package },
   { id: "inventory", label: "متابعة المخزون", icon: Package },
+  { id: "bulk-pricing", label: "التعديل الجماعي للأسعار", icon: Coins },
   { id: "orders", label: "الطلبات", icon: ShoppingCart },
   { id: "categories", label: "الأقسام", icon: FolderTree },
   { id: "brands", label: "الماركات", icon: Tag },
@@ -258,7 +260,7 @@ type NavId = (typeof NAV)[number]["id"];
 
 const NAV_GROUPS: AdminNavGroup<NavId>[] = [
   { label: "الرئيسية", icon: LayoutDashboard, ids: ["dashboard"] },
-  { label: "الكتالوج والمنتجات", icon: Package, ids: ["products", "inventory", "categories", "brands", "options"] },
+  { label: "الكتالوج والمنتجات", icon: Package, ids: ["products", "inventory", "bulk-pricing", "categories", "brands", "options"] },
   { label: "المبيعات والتوصيل", icon: ShoppingCart, ids: ["orders", "delivery", "payments"] },
   { label: "العروض والتسويق", icon: Ticket, ids: ["coupons", "banners", "marketing", "whatsapp"] },
   { label: "التقييمات", icon: Star, ids: ["reviews"] },
@@ -271,6 +273,7 @@ const TAB_SECTIONS: Record<NavId, string> = {
   dashboard: "orders",
   products: "products",
   inventory: "products",
+  "bulk-pricing": "products",
   orders: "orders",
   categories: "catalog",
   brands: "catalog",
@@ -456,6 +459,7 @@ export function AdminDashboardPage() {
 
             {tab === "products" && <AdminProductsSection />}
             {tab === "inventory" && <InventorySection />}
+            {tab === "bulk-pricing" && <BulkPricingSection />}
 
             {tab === "orders" && (
               <AdminOrdersSection

@@ -33,6 +33,8 @@ use the editor.
 
 ## Store architecture
 
+- Keep bulk pricing under src/store/admin with narrow conditional price-only updates and existing products access; never send stock or options from stale bulk drafts, and report partial saves explicitly.
+
 - Keep inventory reporting under src/store/admin, use the existing products permission and URL search state, and never add variant quantities to parent stock; reporting must not mutate inventory or widen access.
 
 - Keep administration input-currency conversion in src/store/admin/product-pricing.ts and retain SAR values in drafts and writes; changing editor currency must never reprice existing products or orders.

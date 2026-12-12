@@ -12,10 +12,12 @@
 - [ ] Reconnect required external services in this workspace; do not claim source integrations or automated delivery are active here.
 
 ## Current stage — EHab administration parity
+- [x] Transfer independent bulk pricing with currency conversion, preview, existing products permission, conditional price-only updates, and explicit partial failure reporting; exclude stock and historical orders.
+- [x] Verify bulk pricing logic, partial saves, permission restrictions (66 tests passed), automatic build OK, and real authenticated desktop/mobile preview and URL search restoration without changing live catalog values; live price writes were intentionally not exercised.
 - [x] Compare EHab administration source against current Alshami features without reading source accounts or secrets; preserve existing product CRUD, coupons, banners and invoice rendering.
 - [x] Add an independent, read-only inventory report using existing products access, separate option quantities, search/status filters, URL restoration, bounded pages and SAR CSV export; 55 tests pass, automatic build OK, real authenticated desktop/mobile checks and CSV download pass without writes.
 - [ ] Complete inventory quantity adjustment only after approving a safe concurrent-update design inside Alshami; do not copy EHab's browser read/overwrite stock updates.
-- [ ] Transfer additional administration groups only in the next separately verified stage; suppliers, loyalty, abandoned carts and persisted invoice/payment workflows wait for explained and approved Alshami persistence changes. Source marketing integrations and Drive need fresh connections; media auditing and bulk editing remain next-stage work.
+- [ ] Transfer additional administration groups only in the next separately verified stage; suppliers, loyalty, abandoned carts and persisted invoice/payment workflows wait for explained and approved Alshami persistence changes. Source marketing integrations and Drive need fresh connections; media auditing and non-price bulk editing remain next-stage work.
 - [x] Confirm independence: reuse source code patterns only; never connect transferred features to EHab database or modify it.
 - [x] Add input-currency editing for existing sale/cost/old and size-option prices, preserve description/images/options, expose existing subcategory selection and retain brand controls; no schema or permission changes.
 - [x] Verify editor conversion and preservation with 4 new tests (49 total passed); automatic build OK. Real authenticated desktop/mobile editor checks passed without saving any product.
