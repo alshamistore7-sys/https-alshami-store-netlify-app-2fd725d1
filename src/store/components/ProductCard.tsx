@@ -31,6 +31,7 @@ export function ProductCard({ product }: { product: Product }) {
     toggleFavorite,
     isFavorite,
     showToast,
+    profile,
     price: formatPrice,
   } = useShop();
 
@@ -132,7 +133,7 @@ export function ProductCard({ product }: { product: Product }) {
           className="block overflow-hidden bg-muted"
         >
           <img
-            src={product.image}
+            src={product.image || profile.logoUrl}
             alt={product.name}
             loading="lazy"
             className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-105"

@@ -36,7 +36,7 @@ export function HomePage({
               <Button variant="shop" size="unstyled" onClick={() => onCategoryClick("all")}>
                 تسوّق الآن <ArrowLeft size={18} />
               </Button>
-              <Link to="/category/women-perfumes" className="btn-outline">
+              <Link to="/category/8c656b62-6809-45da-a642-011c51756213" className="btn-outline">
                 عطور نسائية
               </Link>
             </div>
@@ -60,7 +60,7 @@ export function HomePage({
       <section className="container-shop py-8">
         <SectionTitle kicker="اختيار العملاء" title="الأكثر مبيعاً" />
         <HorizontalSlider>
-          {bestSellers.map((p) => (
+          {bestSellers.slice(0, 12).map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
         </HorizontalSlider>
@@ -77,7 +77,7 @@ export function HomePage({
       <section className="container-shop py-8">
         <SectionTitle kicker="وصل حديثاً" title="أحدث المنتجات" />
         <HorizontalSlider>
-          {newArrivals.map((p) => (
+          {newArrivals.slice(0, 12).map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
         </HorizontalSlider>
@@ -86,7 +86,7 @@ export function HomePage({
       <section className="container-shop py-8">
         <SectionTitle kicker="مختارات ذهبية" title="المنتجات المميزة" />
         <HorizontalSlider>
-          {featured.map((p) => (
+          {featured.slice(0, 12).map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
         </HorizontalSlider>
@@ -95,7 +95,7 @@ export function HomePage({
       <section className="container-shop py-8 pb-16">
         <SectionTitle kicker="وفّر أكثر" title="العروض والخصومات" />
         <HorizontalSlider>
-          {offers.map((p) => (
+          {offers.slice(0, 12).map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
         </HorizontalSlider>

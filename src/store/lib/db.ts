@@ -41,14 +41,20 @@ function productFromRow(row: ProductRow): Product {
   };
 }
 export async function dbFetchProducts(): Promise<Product[]> {
-  const { data, error } = await supabase
-    .from("products")
-    .select("*")
-    .eq("is_active", true)
-    .order("created_at", { ascending: false })
-    .limit(500);
-  if (error) throw error;
-  return data.map(productFromRow);
+  const pageSize = 500;
+  const products: Product[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from("products")
+      .select("*")
+      .eq("is_active", true)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    products.push(...data.map(productFromRow));
+    if (data.length < pageSize) return products;
+  }
 }
 export const productQuery = queryOptions({
   queryKey: ["products"],

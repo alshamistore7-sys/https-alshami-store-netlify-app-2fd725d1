@@ -20,7 +20,7 @@ import { availableVariants, effectivePrice, findVariant } from "@/store/lib/vari
 import type { Product } from "@/store/types";
 import { productUrl, whatsappShareUrl } from "@/store/lib/product-sharing";
 export function ProductPage({ product }: { product: Product }) {
-  const { addToCart, toggleFavorite, isFavorite, showToast, price: formatPrice, categories } = useShop();
+  const { addToCart, toggleFavorite, isFavorite, showToast, price: formatPrice, categories, profile } = useShop();
   const sizeVariants = useMemo(() => availableVariants(product, "size"), [product]);
   const colorVariants = useMemo(() => availableVariants(product, "color"), [product]);
   const [selectedSize, setSelectedSize] = useState<string | undefined>(sizeVariants[0]?.id);
@@ -31,7 +31,9 @@ export function ProductPage({ product }: { product: Product }) {
   const variantImage = chosen?.image;
   const galleryImages = variantImage
     ? [variantImage, ...product.images.filter((i) => i !== variantImage)]
-    : product.images;
+    : product.images.length
+      ? product.images
+      : [profile.logoUrl];
   const [activeImage, setActiveImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const category = categories.find((c) => c.id === product.category);

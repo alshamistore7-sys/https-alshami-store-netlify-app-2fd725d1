@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { ProductCard } from "@/store/components/ProductCard";
 import { SectionTitle } from "@/store/views/HomePage";
@@ -16,6 +17,8 @@ export function ProductsGrid({
   sort?: "price-asc" | "price-desc" | "rating" | "default";
   onSortChange?: (sort: "price-asc" | "price-desc" | "rating" | "default") => void;
 }) {
+  const [visibleCount, setVisibleCount] = useState(24);
+  useEffect(() => setVisibleCount(24), [title]);
   return (
     <div className="container-shop py-12">
       <SectionTitle kicker={kicker} title={title} />
@@ -59,11 +62,22 @@ export function ProductsGrid({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-          {products.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+            {products.slice(0, visibleCount).map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+          {visibleCount < products.length && (
+            <button
+              type="button"
+              className="btn-outline mx-auto mt-8 block"
+              onClick={() => setVisibleCount((count) => count + 24)}
+            >
+              عرض المزيد ({Math.min(24, products.length - visibleCount)} من {products.length - visibleCount})
+            </button>
+          )}
+        </>
       )}
     </div>
   );

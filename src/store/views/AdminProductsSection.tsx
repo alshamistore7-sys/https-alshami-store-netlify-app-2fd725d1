@@ -18,7 +18,7 @@ export function AdminProductsSection() {
       id: crypto.randomUUID(),
       name: "",
       brand: profile.name,
-      category: "women-perfumes",
+      category: "9707b28d-8234-49bb-9199-654b7d86a3c5",
       price: 0,
       costPrice: 0,
       stock: 99,

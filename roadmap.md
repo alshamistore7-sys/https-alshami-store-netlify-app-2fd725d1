@@ -2,11 +2,12 @@
 
 ## Current priority — EHab catalog replacement and feature transfer
 - [x] Identify the accessible source project: store of EHab v2 app.
-- [ ] Obtain source CSV exports for products, categories, brands, option definitions/values, category links, product prices and currencies, plus original referenced images (waiting for user upload; source checkout contains code, not database exports).
-- [ ] Verify export completeness, source price currency, option pricing and image availability before changing the current catalog.
-- [ ] Replace the visible catalog only after validated import; preserve historical orders, items and product references rather than deleting referenced records.
-- [ ] Import compatible catalog records without schema, RLS or Owner changes; explain and request approval for any required structural changes.
-- [ ] Verify all imported products can be browsed, searched and purchased with correct options/prices/images; do not retain temporary source image URLs.
+- [x] Obtain source CSV exports: 1,091 products, 136 categories, 76 brands, 179 option values and 2,344 image references.
+- [x] Verify record counts, YER currency, current 140 YER/SAR display rate, category/brand references and option pricing; audit every image URL.
+- [x] Replace the visible catalog after a hidden, validated import; preserve all 15 old products and 4 historical orders rather than deleting referenced records.
+- [x] Import 1,091 products, 136 categories, 76 brands and 179 options without schema, RLS or Owner changes; 73 products with no valid source image use the official Alshami logo instead of broken URLs.
+- [x] Remove the former 500-product storefront fetch limit, paginate product grids, cap home sliders and verify mobile/desktop browsing, search, YER prices and variant cart behavior; 45 tests pass and automatic build is OK.
+- [ ] Mirror the 2,144 working public source images into storage owned by this project, and obtain replacements for the 200 unavailable image references (150 product, 49 variant, 1 brand); source public URLs remain an external dependency.
 - [ ] Compare source features against current working features, then transfer only missing features in separate tested stages (deferred until catalog stage is complete).
 - [ ] Reconnect required external services in this workspace; do not claim source integrations or automated delivery are active here.
 

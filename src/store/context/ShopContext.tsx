@@ -168,7 +168,7 @@ function useShopState() {
   };
   return {
     catalog,
-    categories: catalog.categories.map((c) => ({ ...c, description: c.description ?? "", image: c.image ?? products.find((p) => p.category === c.id)?.image ?? "" })),
+    categories: catalog.categories.map((c) => ({ ...c, description: c.description ?? "", image: c.image ?? products.find((p) => p.category === c.id)?.image ?? profile.logoUrl })),
     products,
     cart,
     favorites,
