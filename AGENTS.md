@@ -33,6 +33,8 @@ use the editor.
 
 ## Store architecture
 
+- Keep inventory reporting under src/store/admin, use the existing products permission and URL search state, and never add variant quantities to parent stock; reporting must not mutate inventory or widen access.
+
 - Keep administration input-currency conversion in src/store/admin/product-pricing.ts and retain SAR values in drafts and writes; changing editor currency must never reprice existing products or orders.
 
 - Build guest tracking progress only from the verified track_order response; do not imply historical event timestamps or expose order details beyond that RPC.

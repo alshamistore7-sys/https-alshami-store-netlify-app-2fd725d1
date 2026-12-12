@@ -8,10 +8,14 @@
 - [x] Import 1,091 products, 136 categories, 76 brands and 179 options without schema, RLS or Owner changes; 73 products with no valid source image use the official Alshami logo instead of broken URLs.
 - [x] Remove the former 500-product storefront fetch limit, paginate product grids, cap home sliders and verify mobile/desktop browsing, search, YER prices and variant cart behavior; 45 tests pass and automatic build is OK.
 - [ ] Mirror the 2,144 working public source images into storage owned by this project, and obtain replacements for the 200 unavailable image references (150 product, 49 variant, 1 brand); source public URLs remain an external dependency.
-- [ ] Compare source features against current working features, then transfer only missing features in separate tested stages (deferred until catalog stage is complete).
+- [x] Compare source administration against current working features; transfer only missing capabilities in separately tested stages.
 - [ ] Reconnect required external services in this workspace; do not claim source integrations or automated delivery are active here.
 
 ## Current stage — EHab administration parity
+- [x] Compare EHab administration source against current Alshami features without reading source accounts or secrets; preserve existing product CRUD, coupons, banners and invoice rendering.
+- [x] Add an independent, read-only inventory report using existing products access, separate option quantities, search/status filters, URL restoration, bounded pages and SAR CSV export; 55 tests pass, automatic build OK, real authenticated desktop/mobile checks and CSV download pass without writes.
+- [ ] Complete inventory quantity adjustment only after approving a safe concurrent-update design inside Alshami; do not copy EHab's browser read/overwrite stock updates.
+- [ ] Transfer additional administration groups only in the next separately verified stage; suppliers, loyalty, abandoned carts and persisted invoice/payment workflows wait for explained and approved Alshami persistence changes. Source marketing integrations and Drive need fresh connections; media auditing and bulk editing remain next-stage work.
 - [x] Confirm independence: reuse source code patterns only; never connect transferred features to EHab database or modify it.
 - [x] Add input-currency editing for existing sale/cost/old and size-option prices, preserve description/images/options, expose existing subcategory selection and retain brand controls; no schema or permission changes.
 - [x] Verify editor conversion and preservation with 4 new tests (49 total passed); automatic build OK. Real authenticated desktop/mobile editor checks passed without saving any product.

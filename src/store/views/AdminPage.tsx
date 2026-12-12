@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
+import { getRouteApi } from "@tanstack/react-router";
 import {
   LayoutDashboard,
   Package,
@@ -59,6 +60,7 @@ import {
   AdminCurrenciesSection,
 } from "./AdminIdentitySection";
 import { AdminProductsSection } from "./AdminProductsSection";
+import { InventorySection } from "@/store/admin/InventorySection";
 import CategoriesPage from "./CategoriesPage";
 import { StatusBadge, statusLabel } from "./CustomerPages";
 
@@ -231,6 +233,7 @@ export function AdminLoginPage({
 const NAV = [
   { id: "dashboard", label: "لوحة المعلومات", icon: LayoutDashboard },
   { id: "products", label: "المنتجات", icon: Package },
+  { id: "inventory", label: "متابعة المخزون", icon: Package },
   { id: "orders", label: "الطلبات", icon: ShoppingCart },
   { id: "categories", label: "الأقسام", icon: FolderTree },
   { id: "brands", label: "الماركات", icon: Tag },
@@ -255,7 +258,7 @@ type NavId = (typeof NAV)[number]["id"];
 
 const NAV_GROUPS: AdminNavGroup<NavId>[] = [
   { label: "الرئيسية", icon: LayoutDashboard, ids: ["dashboard"] },
-  { label: "الكتالوج والمنتجات", icon: Package, ids: ["products", "categories", "brands", "options"] },
+  { label: "الكتالوج والمنتجات", icon: Package, ids: ["products", "inventory", "categories", "brands", "options"] },
   { label: "المبيعات والتوصيل", icon: ShoppingCart, ids: ["orders", "delivery", "payments"] },
   { label: "العروض والتسويق", icon: Ticket, ids: ["coupons", "banners", "marketing", "whatsapp"] },
   { label: "التقييمات", icon: Star, ids: ["reviews"] },
@@ -267,6 +270,7 @@ const NAV_GROUPS: AdminNavGroup<NavId>[] = [
 const TAB_SECTIONS: Record<NavId, string> = {
   dashboard: "orders",
   products: "products",
+  inventory: "products",
   orders: "orders",
   categories: "catalog",
   brands: "catalog",
@@ -310,7 +314,13 @@ export function AdminDashboardPage() {
     showToast,
   } = useShop();
 
-  const [tab, setTab] = useState<NavId>("dashboard");
+  const adminRoute = getRouteApi("/admin");
+  const search = adminRoute.useSearch();
+  const navigate = adminRoute.useNavigate();
+  const tab = NAV.find((entry) => entry.id === search.section)?.id ?? "dashboard";
+  const setTab = (next: NavId) => {
+    void navigate({ search: { section: next } });
+  };
   const [orders, setOrders] = useState<DbOrderRecord[]>([]);
   const [customersCount, setCustomersCount] = useState(0);
   const [role, setRole] = useState<StoreRole>(null);
@@ -445,6 +455,7 @@ export function AdminDashboardPage() {
             )}
 
             {tab === "products" && <AdminProductsSection />}
+            {tab === "inventory" && <InventorySection />}
 
             {tab === "orders" && (
               <AdminOrdersSection
