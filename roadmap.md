@@ -11,6 +11,14 @@
 - [ ] Compare source features against current working features, then transfer only missing features in separate tested stages (deferred until catalog stage is complete).
 - [ ] Reconnect required external services in this workspace; do not claim source integrations or automated delivery are active here.
 
+## Current stage — EHab administration parity
+- [x] Confirm independence: reuse source code patterns only; never connect transferred features to EHab database or modify it.
+- [x] Add input-currency editing for existing sale/cost/old and size-option prices, preserve description/images/options, expose existing subcategory selection and retain brand controls; no schema or permission changes.
+- [x] Verify editor conversion and preservation with 4 new tests (49 total passed); automatic build OK. Real authenticated desktop/mobile editor checks passed without saving any product.
+- [ ] Add independent ingredients/usage fields only after explicit approval for changes to Alshami data; user confirmed source independence, not column additions. Do not pack them into notes or description.
+- [ ] Transfer remaining administration capabilities in tested stages; suppliers, loyalty, abandoned carts and per-currency price overrides require approved persistence designs.
+- [ ] Reconnect Google Drive, Meta and WhatsApp separately; source code is not proof of active integrations.
+
 ## New workspace connections
 - [ ] Clarify whether GitHub API and Google Drive are for app-wide data, per-user data, or chat-only access.
 - [ ] Connect GitHub API afresh in this workspace after the usage choice.

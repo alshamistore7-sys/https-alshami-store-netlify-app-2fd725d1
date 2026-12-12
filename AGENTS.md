@@ -33,6 +33,8 @@ use the editor.
 
 ## Store architecture
 
+- Keep administration input-currency conversion in src/store/admin/product-pricing.ts and retain SAR values in drafts and writes; changing editor currency must never reprice existing products or orders.
+
 - Build guest tracking progress only from the verified track_order response; do not imply historical event timestamps or expose order details beyond that RPC.
 
 - Use the shared storefront product-grid style and ProductOptionsDialog for card purchases; this keeps list layouts and required-option selection consistent without affecting administration.

@@ -6,19 +6,24 @@ import { Button } from "@/components/ui/button";
 import { useShop } from "@/store/context/ShopContext";
 import type { Product } from "@/store/types";
 import { useAdminEdit } from "@/store/admin/AccessContext";
+import { accountingAmount, editorAmount } from "@/store/admin/product-pricing";
 
 export function AdminProductsSection() {
-  const { products, upsertProduct, deleteProduct, price, showToast, profile, categories, catalog } = useShop();
+  const { products, upsertProduct, deleteProduct, price, showToast, profile, categories, catalog, currencies, currency } = useShop();
   const canEdit = useAdminEdit();
   const [draft, setDraft] = useState<Product | null>(null);
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
+  const [inputCurrency, setInputCurrency] = useState(currency);
+  const selectedCurrency = currencies.items.find((c) => c.code === inputCurrency && c.enabled);
+  const rate = selectedCurrency?.rate ?? 1;
+  const currencyLabel = selectedCurrency?.label ?? "ريال سعودي";
   const create = () =>
     setDraft({
       id: crypto.randomUUID(),
       name: "",
       brand: profile.name,
-      category: "9707b28d-8234-49bb-9199-654b7d86a3c5",
+      category: categories[0]?.id ?? "",
       price: 0,
       costPrice: 0,
       stock: 99,
@@ -34,12 +39,17 @@ export function AdminProductsSection() {
     });
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (!draft) return;
+    if (!draft || !canEdit || busy) return;
     setBusy(true);
-    const ok = await upsertProduct(draft);
-    setBusy(false);
-    showToast(ok ? "تم حفظ المنتج" : "تعذر حفظ المنتج");
-    if (ok) setDraft(null);
+    try {
+      const ok = await upsertProduct(draft);
+      showToast(ok ? "تم حفظ المنتج" : "تعذر حفظ المنتج");
+      if (ok) setDraft(null);
+    } catch {
+      showToast("تعذر حفظ المنتج؛ بياناتك ما زالت في المحرر");
+    } finally {
+      setBusy(false);
+    }
   }
   async function remove(id: string) {
     if (!window.confirm("حذف هذا المنتج من المتجر؟")) return;
@@ -64,6 +74,13 @@ export function AdminProductsSection() {
       {draft && (
         <form className="admin-editor" onSubmit={save}>
           <label>
+            عملة إدخال الأسعار
+            <select className="input-shop" value={selectedCurrency?.code ?? "SAR"} onChange={(e) => setInputCurrency(e.target.value)}>
+              {currencies.items.filter((c) => c.enabled).map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+            </select>
+          </label>
+          <p className="text-sm text-muted-foreground">تُعرض أسعار البيع والشراء والخيارات بالعملة المختارة وتُحفظ بالريال السعودي. تغيير العملة لا يغيّر السعر المحفوظ. سعر الصرف: {rate} لكل ريال سعودي.</p>
+          <label>
             اسم المنتج
             <input
               required
@@ -83,12 +100,14 @@ export function AdminProductsSection() {
           <label>
             القسم
             <select
+              required
               className="input-shop"
               value={draft.category}
               onChange={(e) =>
                 setDraft({ ...draft, category: e.target.value as Product["category"] })
               }
             >
+              <option value="">اختر القسم</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -96,42 +115,43 @@ export function AdminProductsSection() {
               ))}
             </select>
           </label>
+          <label>القسم الفرعي<select className="input-shop" value={draft.subcategoryId ?? ""} onChange={(e) => setDraft({ ...draft, subcategoryId: e.target.value || undefined })}><option value="">بدون قسم فرعي</option>{catalog.categories.filter((c) => c.parent_id === draft.category || c.id === draft.subcategoryId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label>الماركة المسجلة<select className="input-shop" value={draft.brandId ?? ""} onChange={(e) => setDraft({ ...draft, brandId: e.target.value || undefined, brand: catalog.brands.find((b) => b.id === e.target.value)?.name ?? draft.brand })}><option value="">بدون ماركة مسجلة</option>{catalog.brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
           <label>
-            سعر البيع (ريال سعودي)
+            سعر البيع ({currencyLabel})
             <input
               type="number"
               min="0"
-              step="0.01"
+              step="any"
               required
               className="input-shop"
-              value={draft.price}
-              onChange={(e) => setDraft({ ...draft, price: Number(e.target.value) })}
+              value={editorAmount(draft.price, rate)}
+              onChange={(e) => setDraft({ ...draft, price: accountingAmount(e.target.value, rate) })}
             />
           </label>
           <label>
-            سعر الشراء (ريال سعودي)
+            سعر الشراء ({currencyLabel})
             <input
               type="number"
               min="0"
-              step="0.01"
+              step="any"
               className="input-shop"
-              value={draft.costPrice ?? 0}
-              onChange={(e) => setDraft({ ...draft, costPrice: Number(e.target.value) })}
+              value={editorAmount(draft.costPrice ?? 0, rate)}
+              onChange={(e) => setDraft({ ...draft, costPrice: accountingAmount(e.target.value, rate) })}
             />
           </label>
           <label>
-            السعر قبل الخصم
+            السعر قبل الخصم ({currencyLabel})
             <input
               type="number"
               min="0"
-              step="0.01"
+              step="any"
               className="input-shop"
-              value={draft.oldPrice ?? ""}
+              value={draft.oldPrice == null ? "" : editorAmount(draft.oldPrice, rate)}
               onChange={(e) =>
                 setDraft({
                   ...draft,
-                  oldPrice: e.target.value ? Number(e.target.value) : undefined,
+                  oldPrice: e.target.value ? accountingAmount(e.target.value, rate) : undefined,
                 })
               }
             />
@@ -185,6 +205,8 @@ export function AdminProductsSection() {
             onChange={(images) => setDraft({ ...draft, images, image: images[0] ?? "" })}
           />
           <VariantsEditor
+            inputRate={rate}
+            currencyLabel={currencyLabel}
             value={draft.variants ?? []}
             onChange={(variants) => setDraft({ ...draft, variants })}
           />
@@ -239,7 +261,7 @@ export function AdminProductsSection() {
             </label>
           </div>
           <div className="flex gap-3">
-            <Button variant="shop" size="unstyled" disabled={busy}>
+            <Button variant="shop" size="unstyled" disabled={busy || !canEdit}>
               <Save />
               حفظ المنتج
             </Button>
