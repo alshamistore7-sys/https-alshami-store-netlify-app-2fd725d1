@@ -231,9 +231,11 @@ export function CheckoutPage() {
 
     let active = true;
 
-    void supabase
-      .rpc("zone_fee", { zone: zoneId })
-      .then(({ data, error: zoneError }) => {
+    const fetchZone = async () => {
+      try {
+        const { data, error: zoneError } = await supabase.rpc("zone_fee", {
+          zone: zoneId,
+        });
         if (active) {
           setZoneInfo(
             zoneError
@@ -244,10 +246,12 @@ export function CheckoutPage() {
                 } | null) ?? null,
           );
         }
-      })
-      .catch(() => {
+      } catch {
         if (active) setZoneInfo(null);
-      });
+      }
+    };
+
+    void fetchZone();
 
     return () => {
       active = false;

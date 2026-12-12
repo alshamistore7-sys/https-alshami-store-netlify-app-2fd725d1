@@ -1,5 +1,10 @@
 # Store migration
 
+## Current request — checkout build fix and cancellation review
+- [x] Review CheckoutPage and replace zone_fee PromiseLike.catch with guarded async/await only.
+- [x] Run regression tests (39 passed) and inspect automatic build OK; verify real delivery-zone selection without saving an order.
+- [x] Review live inventory deduction/cancellation and present unexecuted SQL with safety limitations; database implementation awaits explicit approval.
+
 ## Current request — storefront product cards
 - [ ] Unify all storefront product lists to two balanced columns and replace cart icons.
 - [ ] Add required-option selection dialog without changing cart or database authorization.
