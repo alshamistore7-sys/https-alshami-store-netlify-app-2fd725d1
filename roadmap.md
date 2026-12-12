@@ -1,5 +1,12 @@
 # Store migration
 
+## Current request — tracking and payment usability
+- [x] Confirm existing invoice integration without recreating it; comprehensive invoice verification remains pending.
+- [x] Improve tracking using only the existing verified status (no invented event dates).
+- [x] Add copy-account-details control without changing payment records or checkout behavior.
+- [ ] Run regressions and mobile/desktop interaction checks; inspect available build diagnostics.
+- [ ] Report this stage before starting another; defer database and inventory changes for explicit approval.
+
 ## Current request — checkout build fix and cancellation review
 - [x] Review CheckoutPage and replace zone_fee PromiseLike.catch with guarded async/await only.
 - [x] Run regression tests (39 passed) and inspect automatic build OK; verify real delivery-zone selection without saving an order.

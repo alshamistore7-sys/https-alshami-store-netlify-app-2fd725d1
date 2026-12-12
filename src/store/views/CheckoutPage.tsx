@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { findVariant, effectivePrice, variantLabel } from "@/store/lib/variants";
 import { useEffect, useState } from "react";
-import { CreditCard, Banknote, Package } from "lucide-react";
+import { CreditCard, Banknote, Package, Copy } from "lucide-react";
 import { Link } from "@/store/components/Link";
 import { useShop } from "@/store/context/ShopContext";
 import { SHIPPING_COST, SHIPPING_FREE_THRESHOLD } from "./CartPage";
@@ -746,12 +746,27 @@ export function CheckoutPage() {
                 )}
 
                 {method.account_details && (
-                  <p
-                    className="mt-2 whitespace-pre-line font-bold"
-                    dir="auto"
-                  >
-                    {method.account_details}
-                  </p>
+                  <div className="mt-2">
+                    <p className="whitespace-pre-line break-words font-bold" dir="auto">
+                      {method.account_details}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="mt-3 gap-2"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(method.account_details ?? "");
+                          showToast("تم نسخ بيانات الحساب");
+                        } catch {
+                          showToast("تعذر النسخ، يمكنك تحديد بيانات الحساب ونسخها يدوياً");
+                        }
+                      }}
+                    >
+                      <Copy size={16} />
+                      نسخ بيانات الحساب
+                    </Button>
+                  </div>
                 )}
               </div>
             ) : null;

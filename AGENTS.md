@@ -33,6 +33,8 @@ use the editor.
 
 ## Store architecture
 
+- Build guest tracking progress only from the verified track_order response; do not imply historical event timestamps or expose order details beyond that RPC.
+
 - Use the shared storefront product-grid style and ProductOptionsDialog for card purchases; this keeps list layouts and required-option selection consistent without affecting administration.
 
 - Keep imported store views under `src/store/views` and navigation in TanStack file routes; this preserves the storefront without a hash-based page switcher.
