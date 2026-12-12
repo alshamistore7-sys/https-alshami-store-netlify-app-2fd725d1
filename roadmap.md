@@ -1,5 +1,15 @@
 # Store migration
 
+## Current priority — EHab catalog replacement and feature transfer
+- [x] Identify the accessible source project: store of EHab v2 app.
+- [ ] Obtain source CSV exports for products, categories, brands, option definitions/values, category links, product prices and currencies, plus original referenced images (waiting for user upload; source checkout contains code, not database exports).
+- [ ] Verify export completeness, source price currency, option pricing and image availability before changing the current catalog.
+- [ ] Replace the visible catalog only after validated import; preserve historical orders, items and product references rather than deleting referenced records.
+- [ ] Import compatible catalog records without schema, RLS or Owner changes; explain and request approval for any required structural changes.
+- [ ] Verify all imported products can be browsed, searched and purchased with correct options/prices/images; do not retain temporary source image URLs.
+- [ ] Compare source features against current working features, then transfer only missing features in separate tested stages (deferred until catalog stage is complete).
+- [ ] Reconnect required external services in this workspace; do not claim source integrations or automated delivery are active here.
+
 ## New workspace connections
 - [ ] Clarify whether GitHub API and Google Drive are for app-wide data, per-user data, or chat-only access.
 - [ ] Connect GitHub API afresh in this workspace after the usage choice.
