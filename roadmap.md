@@ -1,11 +1,16 @@
 # Store migration
 
+## New workspace connections
+- [ ] Clarify whether GitHub API and Google Drive are for app-wide data, per-user data, or chat-only access.
+- [ ] Connect GitHub API afresh in this workspace after the usage choice.
+- [ ] Connect Google Drive afresh in this workspace after the usage choice.
+
 ## Current request — tracking and payment usability
 - [x] Confirm existing invoice integration without recreating it; comprehensive invoice verification remains pending.
 - [x] Improve tracking using only the existing verified status (no invented event dates).
 - [x] Add copy-account-details control without changing payment records or checkout behavior.
-- [ ] Run regressions and mobile/desktop interaction checks; inspect available build diagnostics.
-- [ ] Report this stage before starting another; defer database and inventory changes for explicit approval.
+- [x] Run regressions (44 passed) and mobile/desktop tracking checks with a simulated RPC; automatic build OK. Account copying verified in a component test, not on a physical phone.
+- [x] Stop after this stage; defer database and inventory changes for explicit approval. Full invoice recovery and actual WhatsApp delivery remain unverified.
 
 ## Current request — checkout build fix and cancellation review
 - [x] Review CheckoutPage and replace zone_fee PromiseLike.catch with guarded async/await only.

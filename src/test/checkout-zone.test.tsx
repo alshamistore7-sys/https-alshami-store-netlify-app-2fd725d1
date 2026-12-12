@@ -88,4 +88,18 @@ describe("Checkout delivery fee SDK thenable", () => {
     await act(async () => { resolve?.({ data: { fee: 40, eta: "" }, error: null }); });
     expect(screen.getByRole("button", { name: /تأكيد الطلب/ })).toHaveTextContent("125");
   });
+  it("copies saved account details without submitting an order", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    mocks.from.mockImplementation(() => {
+      const response = Promise.resolve({ data: [{ id: "bank-1", name: "تحويل بنكي", kind: "bank", account_details: "Account 123456", instructions: "" }], error: null });
+      return { select() { return this; }, eq() { return this; }, order() { return this; }, then: response.then.bind(response) };
+    });
+    render(<CheckoutPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "تحويل بنكي" }));
+    fireEvent.click(screen.getByRole("button", { name: "نسخ بيانات الحساب" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("Account 123456"));
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
 });
