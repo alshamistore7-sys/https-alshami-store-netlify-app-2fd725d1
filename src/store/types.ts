@@ -40,6 +40,8 @@ export interface Product {
   description: string;
   notes: string[];
   size: string;
+  ingredients?: string | undefined;
+  usage?: string | undefined;
   inStock: boolean;
   isNew?: boolean | undefined;
   isBestSeller?: boolean | undefined;

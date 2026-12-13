@@ -174,6 +174,22 @@ export function AdminProductsSection() {
             />
           </label>
           <label className="col-span-full">
+            المكونات
+            <textarea
+              className="input-shop"
+              value={draft.ingredients ?? ""}
+              onChange={(e) => setDraft({ ...draft, ingredients: e.target.value })}
+            />
+          </label>
+          <label className="col-span-full">
+            طريقة الاستخدام
+            <textarea
+              className="input-shop"
+              value={draft.usage ?? ""}
+              onChange={(e) => setDraft({ ...draft, usage: e.target.value })}
+            />
+          </label>
+          <label className="col-span-full">
             المميزات (فاصلة بين كل ميزة)
             <input
               className="input-shop"

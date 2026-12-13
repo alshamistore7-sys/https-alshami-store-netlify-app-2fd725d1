@@ -46,6 +46,15 @@ describe("EHab-compatible product editing with existing storage", () => {
     expect(state.save.mock.calls[0]?.[0]).toMatchObject({ price: 82.142857, costPrice: 50, oldPrice: 100, subcategoryId: "sub-1", variants: [{ price: 98.571429 }] });
   });
 
+  it("saves ingredients and usage as separate fields", async () => {
+    await edit();
+    fireEvent.change(screen.getByLabelText("المكونات"), { target: { value: "ماء، كحول" } });
+    fireEvent.change(screen.getByLabelText("طريقة الاستخدام"), { target: { value: "رشّ على المعصم" } });
+    fireEvent.click(screen.getByRole("button", { name: "حفظ المنتج" }));
+    await waitFor(() => expect(state.save).toHaveBeenCalledOnce());
+    expect(state.save.mock.calls[0]?.[0]).toMatchObject({ ingredients: "ماء، كحول", usage: "رشّ على المعصم", description: "الوصف المستورد", notes: ["ميزة أصلية"] });
+  });
+
   it("keeps draft visible and allows retry when saving fails", async () => {
     state.save.mockRejectedValueOnce(new Error("offline"));
     await edit();

@@ -688,6 +688,7 @@ export type Database = {
           id: string
           images: NonNullable<Json>
           in_stock: boolean | null
+          ingredients: string | null
           is_active: boolean | null
           is_best_seller: boolean | null
           is_featured: boolean | null
@@ -704,6 +705,7 @@ export type Database = {
           stock: number | null
           subcategory_id: string | null
           updated_at: string | null
+          usage_instructions: string | null
           variants: NonNullable<Json>
         }
         ComputedFields: never
@@ -718,6 +720,7 @@ export type Database = {
           id?: string
           images?: NonNullable<Json>
           in_stock?: boolean | null
+          ingredients?: string | null
           is_active?: boolean | null
           is_best_seller?: boolean | null
           is_featured?: boolean | null
@@ -734,6 +737,7 @@ export type Database = {
           stock?: number | null
           subcategory_id?: string | null
           updated_at?: string | null
+          usage_instructions?: string | null
           variants?: NonNullable<Json>
         }
         Update: {
@@ -747,6 +751,7 @@ export type Database = {
           id?: string
           images?: NonNullable<Json>
           in_stock?: boolean | null
+          ingredients?: string | null
           is_active?: boolean | null
           is_best_seller?: boolean | null
           is_featured?: boolean | null
@@ -763,6 +768,7 @@ export type Database = {
           stock?: number | null
           subcategory_id?: string | null
           updated_at?: string | null
+          usage_instructions?: string | null
           variants?: NonNullable<Json>
         }
         Relationships: []

@@ -213,6 +213,19 @@ export function ProductPage({ product }: { product: Product }) {
             </div>
           )}
 
+          {product.ingredients?.trim() && (
+            <div>
+              <h2 className="mb-1 text-sm font-bold">المكونات</h2>
+              <p className="whitespace-pre-line text-sm text-muted-foreground">{product.ingredients}</p>
+            </div>
+          )}
+          {product.usage?.trim() && (
+            <div>
+              <h2 className="mb-1 text-sm font-bold">طريقة الاستخدام</h2>
+              <p className="whitespace-pre-line text-sm text-muted-foreground">{product.usage}</p>
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-2">
             {product.notes.map((n) => (
               <span
