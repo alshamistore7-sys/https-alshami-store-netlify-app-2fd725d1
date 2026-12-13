@@ -54,6 +54,8 @@ export function Footer() {
   const phoneLink = getPhoneLink(profile.phone);
   const validSocials = SOCIALS.filter(({ key }) => isValidSocialUrl(profile[key], key));
 
+  const mainCategories = categories.filter((c) => !c.parent_id);
+
   const policies = [
     { label: "من نحن", to: "/about" },
     { label: "سياسة الخصوصية", to: "/policy/privacy" },
@@ -73,7 +75,7 @@ export function Footer() {
         <div>
           <h4 className="mb-4 font-bold text-primary-foreground">الأقسام</h4>
           <ul className="flex flex-col gap-2.5 text-sm">
-            {categories.map((c) => (
+            {mainCategories.map((c) => (
               <li key={c.id}>
                 <Link to={`/category/${c.id}`} className="transition-colors hover:text-brand-300">
                   {c.name}
@@ -178,4 +180,4 @@ export function Footer() {
       </div>
     </footer>
   );
-          }
+}
