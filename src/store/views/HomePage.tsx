@@ -67,12 +67,30 @@ export function HomePage({
       </section>
 
       <StoreBanners placement="home" />
-      {catalog.brands.length > 0 && <section className="container-shop py-8">
-        <SectionTitle kicker="علامات مختارة" title="الماركات" />
-        <div className="flex flex-wrap justify-center gap-6 py-6">{catalog.brands.map((brand) => <Link key={brand.id} to={`/brand/${brand.id}`} className="flex w-28 flex-col items-center gap-3">
-          {brand.image && <img src={brand.image} alt={brand.name} loading="lazy" className="h-20 w-20 object-contain" />}<span className="text-center font-bold">{brand.name}</span>
-        </Link>)}</div>
-      </section>}
+      {catalog.brands.length > 0 && (
+        <section className="container-shop py-8">
+          <SectionTitle kicker="علامات مختارة" title="الماركات" />
+          <div className="no-scrollbar -mx-4 flex gap-5 overflow-x-auto px-4 py-6 scroll-smooth snap-x snap-mandatory sm:-mx-6 sm:px-6 md:mx-0 md:flex-wrap md:justify-center md:px-0">
+            {catalog.brands.map((brand) => (
+              <Link
+                key={brand.id}
+                to={`/brand/${brand.id}`}
+                className="flex w-28 shrink-0 snap-start flex-col items-center gap-3 transition-transform active:scale-95"
+              >
+                {brand.image && (
+                  <img
+                    src={brand.image}
+                    alt={brand.name}
+                    loading="lazy"
+                    className="h-20 w-20 object-contain"
+                  />
+                )}
+                <span className="text-center font-bold">{brand.name}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="container-shop py-8">
         <SectionTitle kicker="وصل حديثاً" title="أحدث المنتجات" />
