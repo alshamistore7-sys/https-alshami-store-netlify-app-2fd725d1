@@ -25,6 +25,7 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as BrandBrandIdRouteImport } from './routes/brand.$brandId'
 import { Route as CategoryCategoryIdRouteImport } from './routes/category.$categoryId'
+import { Route as MediaSplatRouteImport } from './routes/media/$'
 import { Route as PolicyPolicyIdRouteImport } from './routes/policy.$policyId'
 import { Route as ProductProductIdRouteImport } from './routes/product.$productId'
 
@@ -108,6 +109,11 @@ const CategoryCategoryIdRoute = CategoryCategoryIdRouteImport.update({
   path: '/category/$categoryId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MediaSplatRoute = MediaSplatRouteImport.update({
+  id: '/media/$',
+  path: '/media/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PolicyPolicyIdRoute = PolicyPolicyIdRouteImport.update({
   id: '/policy/$policyId',
   path: '/policy/$policyId',
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/track': typeof TrackRoute
   '/brand/$brandId': typeof BrandBrandIdRoute
   '/category/$categoryId': typeof CategoryCategoryIdRoute
+  '/media/$': typeof MediaSplatRoute
   '/policy/$policyId': typeof PolicyPolicyIdRoute
   '/product/$productId': typeof ProductProductIdRoute
 }
@@ -156,6 +163,7 @@ export interface FileRoutesByTo {
   '/track': typeof TrackRoute
   '/brand/$brandId': typeof BrandBrandIdRoute
   '/category/$categoryId': typeof CategoryCategoryIdRoute
+  '/media/$': typeof MediaSplatRoute
   '/policy/$policyId': typeof PolicyPolicyIdRoute
   '/product/$productId': typeof ProductProductIdRoute
 }
@@ -177,6 +185,7 @@ export interface FileRoutesById {
   '/track': typeof TrackRoute
   '/brand/$brandId': typeof BrandBrandIdRoute
   '/category/$categoryId': typeof CategoryCategoryIdRoute
+  '/media/$': typeof MediaSplatRoute
   '/policy/$policyId': typeof PolicyPolicyIdRoute
   '/product/$productId': typeof ProductProductIdRoute
 }
@@ -199,6 +208,7 @@ export interface FileRouteTypes {
     | '/track'
     | '/brand/$brandId'
     | '/category/$categoryId'
+    | '/media/$'
     | '/policy/$policyId'
     | '/product/$productId'
   fileRoutesByTo: FileRoutesByTo
@@ -219,6 +229,7 @@ export interface FileRouteTypes {
     | '/track'
     | '/brand/$brandId'
     | '/category/$categoryId'
+    | '/media/$'
     | '/policy/$policyId'
     | '/product/$productId'
   id:
@@ -239,6 +250,7 @@ export interface FileRouteTypes {
     | '/track'
     | '/brand/$brandId'
     | '/category/$categoryId'
+    | '/media/$'
     | '/policy/$policyId'
     | '/product/$productId'
   fileRoutesById: FileRoutesById
@@ -260,6 +272,7 @@ export interface RootRouteChildren {
   TrackRoute: typeof TrackRoute
   BrandBrandIdRoute: typeof BrandBrandIdRoute
   CategoryCategoryIdRoute: typeof CategoryCategoryIdRoute
+  MediaSplatRoute: typeof MediaSplatRoute
   PolicyPolicyIdRoute: typeof PolicyPolicyIdRoute
   ProductProductIdRoute: typeof ProductProductIdRoute
 }
@@ -378,6 +391,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategoryCategoryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/media/$': {
+      id: '/media/$'
+      path: '/media/$'
+      fullPath: '/media/$'
+      preLoaderRoute: typeof MediaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/policy/$policyId': {
       id: '/policy/$policyId'
       path: '/policy/$policyId'
@@ -412,6 +432,7 @@ const rootRouteChildren: RootRouteChildren = {
   TrackRoute: TrackRoute,
   BrandBrandIdRoute: BrandBrandIdRoute,
   CategoryCategoryIdRoute: CategoryCategoryIdRoute,
+  MediaSplatRoute: MediaSplatRoute,
   PolicyPolicyIdRoute: PolicyPolicyIdRoute,
   ProductProductIdRoute: ProductProductIdRoute,
 }

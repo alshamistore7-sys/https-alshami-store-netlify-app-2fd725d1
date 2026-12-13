@@ -2,13 +2,14 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { seedProducts } from "@/store/data/catalog";
 import type { Product, ProductVariant } from "@/store/types";
+import { mediaSrc, storedMedia } from "@/store/lib/media-path";
 import type { Database, Json } from "@/integrations/supabase/types";
 
 type ProductRow = Database["public"]["Tables"]["products"]["Row"];
 function productFromRow(row: ProductRow): Product {
   const seed = seedProducts.find((p) => p.id === row.id);
   const images = Array.isArray(row.images)
-    ? row.images.filter((x): x is string => typeof x === "string")
+    ? row.images.filter((x): x is string => typeof x === "string").map(mediaSrc)
     : [];
   return {
     id: row.id,
@@ -38,7 +39,7 @@ function productFromRow(row: ProductRow): Product {
     isFeatured: row.is_featured ?? false,
     variants: ((row.variants as unknown as ProductVariant[]) ?? []).map((v) => ({
       ...v,
-      image: v.image ?? seed?.variants?.find((s) => s.id === v.id)?.image,
+      image: (v.image ? mediaSrc(v.image) : undefined) ?? seed?.variants?.find((s) => s.id === v.id)?.image,
     })),
   };
 }
@@ -77,9 +78,9 @@ export async function dbUpsertProduct(p: Product) {
     stock: p.stock ?? 99,
     sku: p.sku ?? null,
     barcode: p.barcode ?? null,
-    images: p.images,
+    images: p.images.map(storedMedia),
     notes: p.notes,
-    variants: JSON.parse(JSON.stringify(p.variants ?? [])) as NonNullable<Json>,
+    variants: JSON.parse(JSON.stringify((p.variants ?? []).map((v) => ({ ...v, image: v.image ? storedMedia(v.image) : v.image })))) as NonNullable<Json>,
     size_label: p.size,
     ingredients: p.ingredients?.trim() || null,
     usage_instructions: p.usage?.trim() || null,

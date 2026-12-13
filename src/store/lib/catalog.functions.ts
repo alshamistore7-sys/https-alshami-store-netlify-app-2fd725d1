@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { mediaSrc } from "./media-path";
 
 /** Only public columns and approved content cross this boundary. */
 export const getPublicCatalog = createServerFn({ method: "GET" }).handler(async () => {
@@ -23,5 +24,5 @@ export const getPublicCatalog = createServerFn({ method: "GET" }).handler(async 
     db.from("reviews").select("id,product_id,author_name,rating,comment,reply,created_at").eq("status", "approved").order("created_at", { ascending: false }).limit(1000),
   ]);
   for (const result of [categories, brands, banners, reviews]) if (result.error) throw new Error("تعذر تحميل محتوى المتجر");
-  return { categories: categories.data ?? [], brands: brands.data ?? [], banners: banners.data ?? [], reviews: reviews.data ?? [] };
+  return { categories: (categories.data ?? []).map((c) => ({ ...c, image: c.image ? mediaSrc(c.image) : c.image })), brands: (brands.data ?? []).map((b) => ({ ...b, image: b.image ? mediaSrc(b.image) : b.image })), banners: banners.data ?? [], reviews: reviews.data ?? [] };
 });
