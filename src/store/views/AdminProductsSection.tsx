@@ -1,25 +1,38 @@
 import { ImageUploader } from "@/store/components/ImageUploader";
 import { VariantsEditor } from "@/store/admin/VariantsEditor";
 import { useState } from "react";
-import { Pencil, Plus, Trash2, Save, X } from "lucide-react";
+import { Pencil, Plus, Trash2, Save, X, FileText, Coins, ImageIcon, Palette } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useShop } from "@/store/context/ShopContext";
 import type { Product } from "@/store/types";
 import { useAdminEdit } from "@/store/admin/AccessContext";
 import { accountingAmount, editorAmount } from "@/store/admin/product-pricing";
 
+type EditorTab = "basic" | "pricing" | "images" | "options";
+const EDITOR_TABS: { id: EditorTab; label: string; icon: typeof FileText }[] = [
+  { id: "basic", label: "البيانات الأساسية", icon: FileText },
+  { id: "pricing", label: "الأسعار والمخزون", icon: Coins },
+  { id: "images", label: "الصور العامة", icon: ImageIcon },
+  { id: "options", label: "الألوان والمقاسات", icon: Palette },
+];
+
 export function AdminProductsSection() {
   const { products, upsertProduct, deleteProduct, price, showToast, profile, categories, catalog, currencies, currency } = useShop();
   const canEdit = useAdminEdit();
   const [draft, setDraft] = useState<Product | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<EditorTab>("basic");
   const [search, setSearch] = useState("");
   const [inputCurrency, setInputCurrency] = useState(currency);
   const selectedCurrency = currencies.items.find((c) => c.code === inputCurrency && c.enabled);
   const rate = selectedCurrency?.rate ?? 1;
   const currencyLabel = selectedCurrency?.label ?? "ريال سعودي";
+  const open = (p: Product) => {
+    setTab("basic");
+    setDraft(p);
+  };
   const create = () =>
-    setDraft({
+    open({
       id: crypto.randomUUID(),
       name: "",
       brand: profile.name,
@@ -40,6 +53,11 @@ export function AdminProductsSection() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!draft || !canEdit || busy) return;
+    if (!draft.name.trim() || !draft.category) {
+      setTab("basic");
+      showToast("أدخل اسم المنتج واختر القسم");
+      return;
+    }
     setBusy(true);
     try {
       const ok = await upsertProduct(draft);
@@ -73,17 +91,23 @@ export function AdminProductsSection() {
       </div>
       {draft && (
         <form className="admin-editor" onSubmit={save}>
-          <label>
-            عملة إدخال الأسعار
-            <select className="input-shop" value={selectedCurrency?.code ?? "SAR"} onChange={(e) => setInputCurrency(e.target.value)}>
-              {currencies.items.filter((c) => c.enabled).map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-            </select>
-          </label>
-          <p className="text-sm text-muted-foreground">تُعرض أسعار البيع والشراء والخيارات بالعملة المختارة وتُحفظ بالريال السعودي. تغيير العملة لا يغيّر السعر المحفوظ. سعر الصرف: {rate} لكل ريال سعودي.</p>
+          <div className="col-span-full min-w-0 border-b pb-3">
+            <div className="min-w-0">
+              <h2 className="truncate text-lg font-bold">{products.some((p) => p.id === draft.id) ? `تعديل منتج: ${draft.name || "بدون اسم"}` : "إضافة منتج جديد"}</h2>
+              <p className="text-xs text-muted-foreground text-pretty">البيانات الأساسية، الأسعار والمخزون، الصور، والألوان والمقاسات</p>
+            </div>
+          </div>
+          <div role="tablist" aria-label="أقسام بيانات المنتج" className="col-span-full flex min-w-0 flex-wrap gap-1 rounded-2xl border bg-secondary/40 p-1">
+            {EDITOR_TABS.map((t) => (
+              <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition ${tab === t.id ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+                <t.icon className="h-3.5 w-3.5" /> {t.label}{t.id === "images" ? ` (${draft.images.length})` : t.id === "options" ? ` (${draft.variants?.length ?? 0})` : ""}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel" className={tab === "basic" ? "col-span-full grid min-w-0 gap-4 sm:grid-cols-2" : "hidden"}>
           <label>
             اسم المنتج
             <input
-              required
               className="input-shop"
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
@@ -100,7 +124,6 @@ export function AdminProductsSection() {
           <label>
             القسم
             <select
-              required
               className="input-shop"
               value={draft.category}
               onChange={(e) =>
@@ -118,12 +141,61 @@ export function AdminProductsSection() {
           <label>القسم الفرعي<select className="input-shop" value={draft.subcategoryId ?? ""} onChange={(e) => setDraft({ ...draft, subcategoryId: e.target.value || undefined })}><option value="">بدون قسم فرعي</option>{catalog.categories.filter((c) => c.parent_id === draft.category || c.id === draft.subcategoryId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label>الماركة المسجلة<select className="input-shop" value={draft.brandId ?? ""} onChange={(e) => setDraft({ ...draft, brandId: e.target.value || undefined, brand: catalog.brands.find((b) => b.id === e.target.value)?.name ?? draft.brand })}><option value="">بدون ماركة مسجلة</option>{catalog.brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
           <label>
+            رمز المنتج
+            <input
+              className="input-shop"
+              value={draft.sku ?? ""}
+              onChange={(e) => setDraft({ ...draft, sku: e.target.value })}
+            />
+          </label>
+          <label>
+            الباركود
+            <input
+              className="input-shop"
+              dir="ltr"
+              value={draft.barcode ?? ""}
+              onChange={(e) => setDraft({ ...draft, barcode: e.target.value })}
+            />
+          </label>
+          <label>
+            الحجم
+            <input
+              className="input-shop"
+              value={draft.size}
+              onChange={(e) => setDraft({ ...draft, size: e.target.value })}
+            />
+          </label>
+          <label className="col-span-full">
+            الوصف
+            <textarea
+              className="input-shop"
+              value={draft.description}
+              onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+            />
+          </label>
+          <label className="col-span-full">
+            المميزات (فاصلة بين كل ميزة)
+            <input
+              className="input-shop"
+              value={draft.notes.join("،")}
+              onChange={(e) => setDraft({ ...draft, notes: e.target.value.split("،") })}
+            />
+          </label>
+          </div>
+          <div role="tabpanel" className={tab === "pricing" ? "col-span-full grid min-w-0 gap-4 sm:grid-cols-2" : "hidden"}>
+          <label>
+            عملة إدخال الأسعار
+            <select className="input-shop" value={selectedCurrency?.code ?? "SAR"} onChange={(e) => setInputCurrency(e.target.value)}>
+              {currencies.items.filter((c) => c.enabled).map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+            </select>
+          </label>
+          <p className="col-span-full text-sm text-muted-foreground">تُعرض أسعار البيع والشراء والخيارات بالعملة المختارة وتُحفظ بالريال السعودي. تغيير العملة لا يغيّر السعر المحفوظ. سعر الصرف: {rate} لكل ريال سعودي.</p>
+          <label>
             سعر البيع ({currencyLabel})
             <input
               type="number"
               min="0"
               step="any"
-              required
               className="input-shop"
               value={editorAmount(draft.price, rate)}
               onChange={(e) => setDraft({ ...draft, price: accountingAmount(e.target.value, rate) })}
@@ -161,7 +233,6 @@ export function AdminProductsSection() {
             <input
               type="number"
               min="0"
-              required
               className="input-shop"
               value={draft.stock ?? 0}
               onChange={(e) =>
@@ -173,59 +244,20 @@ export function AdminProductsSection() {
               }
             />
           </label>
-          <label>
-            رمز المنتج
-            <input
-              className="input-shop"
-              value={draft.sku ?? ""}
-              onChange={(e) => setDraft({ ...draft, sku: e.target.value })}
-            />
-          </label>
-          <label>
-            الباركود
-            <input
-              className="input-shop"
-              dir="ltr"
-              value={draft.barcode ?? ""}
-              onChange={(e) => setDraft({ ...draft, barcode: e.target.value })}
-            />
-          </label>
-          <label>
-            الحجم
-            <input
-              className="input-shop"
-              value={draft.size}
-              onChange={(e) => setDraft({ ...draft, size: e.target.value })}
-            />
-          </label>
-          <ImageUploader
-            label="صور المنتج (الأولى هي الرئيسية)"
-            folder="products"
-            value={draft.images}
-            onChange={(images) => setDraft({ ...draft, images, image: images[0] ?? "" })}
-          />
-          <VariantsEditor
-            inputRate={rate}
-            currencyLabel={currencyLabel}
-            value={draft.variants ?? []}
-            onChange={(variants) => setDraft({ ...draft, variants })}
-          />
-          <label>
-            الوصف
-            <textarea
-              className="input-shop"
-              value={draft.description}
-              onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-            />
-          </label>
-          <label>
-            المميزات (فاصلة بين كل ميزة)
-            <input
-              className="input-shop"
-              value={draft.notes.join("،")}
-              onChange={(e) => setDraft({ ...draft, notes: e.target.value.split("،") })}
-            />
-          </label>
+          {(draft.costPrice ?? 0) > 0 && (() => {
+            const sale = draft.price;
+            const profit = sale - (draft.costPrice ?? 0);
+            return (
+              <div className="col-span-full rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
+                <span className="font-bold">المؤشر المالي للقطعة: </span>
+                سعر البيع {price(sale)} − سعر الشراء {price(draft.costPrice ?? 0)} ={" "}
+                <strong>صافي الربح {price(profit)}</strong>
+                {sale > 0 && <span className="ms-2 rounded-md bg-emerald-500/20 px-2 py-0.5 font-bold">هامش {Math.round((profit / sale) * 100)}%</span>}
+              </div>
+            );
+          })()}
+          <div className="col-span-full rounded-2xl border bg-secondary/20 p-4">
+          <p className="mb-3 text-xs font-bold">حالة العرض والترويج</p>
           <div className="flex flex-wrap gap-4">
             <label>
               <input
@@ -260,6 +292,24 @@ export function AdminProductsSection() {
               متوفر
             </label>
           </div>
+          </div>
+          </div>
+          <div role="tabpanel" className={tab === "images" ? "col-span-full grid min-w-0 gap-4" : "hidden"}>
+          <ImageUploader
+            label="صور المنتج (الأولى هي الرئيسية)"
+            folder="products"
+            value={draft.images}
+            onChange={(images) => setDraft({ ...draft, images, image: images[0] ?? "" })}
+          />
+          </div>
+          <div role="tabpanel" className={tab === "options" ? "col-span-full grid min-w-0 gap-4" : "hidden"}>
+          <VariantsEditor
+            inputRate={rate}
+            currencyLabel={currencyLabel}
+            value={draft.variants ?? []}
+            onChange={(variants) => setDraft({ ...draft, variants })}
+          />
+          </div>
           <div className="flex gap-3">
             <Button variant="shop" size="unstyled" disabled={busy || !canEdit}>
               <Save />
@@ -291,7 +341,7 @@ export function AdminProductsSection() {
                 size="icon"
                 title="تعديل"
                 aria-label={"تعديل " + p.name}
-                onClick={() => setDraft(p)}
+                onClick={() => open(p)}
                 disabled={!canEdit}
               >
                 <Pencil />

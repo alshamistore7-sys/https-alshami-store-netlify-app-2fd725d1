@@ -21,6 +21,7 @@
 - [x] Confirm independence: reuse source code patterns only; never connect transferred features to EHab database or modify it.
 - [x] Add input-currency editing for existing sale/cost/old and size-option prices, preserve description/images/options, expose existing subcategory selection and retain brand controls; no schema or permission changes.
 - [x] Verify editor conversion and preservation with 4 new tests (49 total passed); automatic build OK. Real authenticated desktop/mobile editor checks passed without saving any product.
+- [x] Reorganize the product editor into EHab-style tabs (basic data, pricing and stock with profit indicator and display status, images, options) without data changes; 66 tests pass, desktop/mobile tab checks without saving.
 - [ ] Add independent ingredients/usage fields only after explicit approval for changes to Alshami data; user confirmed source independence, not column additions. Do not pack them into notes or description.
 - [ ] Transfer remaining administration capabilities in tested stages; suppliers, loyalty, abandoned carts and per-currency price overrides require approved persistence designs.
 - [ ] Reconnect Google Drive, Meta and WhatsApp separately; source code is not proof of active integrations.
