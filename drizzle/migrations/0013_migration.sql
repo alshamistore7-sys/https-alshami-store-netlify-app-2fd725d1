@@ -1,0 +1,1 @@
+CREATE POLICY store_media_public_catalog_read ON storage.objects FOR SELECT TO anon, authenticated USING (bucket_id = 'store-media' AND split_part(name,'/',1) IN ('products','variants','categories','brands'));

@@ -92,6 +92,13 @@
       "when": 1797120501514,
       "tag": "0012_product_ingredients_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797123011036,
+      "tag": "0013_migration",
+      "breakpoints": true
     }
   ]
 }
