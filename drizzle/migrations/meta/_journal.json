@@ -99,6 +99,13 @@
       "when": 1797123011036,
       "tag": "0013_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797135426393,
+      "tag": "0014_block_staff_self_discounts",
+      "breakpoints": true
     }
   ]
 }
