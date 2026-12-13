@@ -46,6 +46,7 @@ export interface Product {
   isNew?: boolean | undefined;
   isBestSeller?: boolean | undefined;
   isFeatured?: boolean | undefined;
+  isActive?: boolean | undefined;
   variants?: ProductVariant[] | undefined;
 }
 
