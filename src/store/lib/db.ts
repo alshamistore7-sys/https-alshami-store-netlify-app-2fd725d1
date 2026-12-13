@@ -37,12 +37,15 @@ function productFromRow(row: ProductRow): Product {
     isNew: row.is_new ?? false,
     isBestSeller: row.is_best_seller ?? false,
     isFeatured: row.is_featured ?? false,
+    isActive: row.is_active ?? true,
     variants: ((row.variants as unknown as ProductVariant[]) ?? []).map((v) => ({
       ...v,
       image: (v.image ? mediaSrc(v.image) : undefined) ?? seed?.variants?.find((s) => s.id === v.id)?.image,
     })),
   };
 }
+
+/** استعلام واجهة العملاء: يجلب فقط المنتجات النشطة (is_active = true) */
 export async function dbFetchProducts(): Promise<Product[]> {
   const pageSize = 500;
   const products: Product[] = [];
@@ -59,11 +62,36 @@ export async function dbFetchProducts(): Promise<Product[]> {
     if (data.length < pageSize) return products;
   }
 }
+
 export const productQuery = queryOptions({
   queryKey: ["products"],
   queryFn: dbFetchProducts,
   staleTime: 30_000,
 });
+
+/** استعلام لوحة الإدارة: يجلب كافة المنتجات (الظاهرة والمخفية معاً) */
+export async function dbFetchAllProductsForAdmin(): Promise<Product[]> {
+  const pageSize = 500;
+  const products: Product[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from("products")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    products.push(...data.map(productFromRow));
+    if (data.length < pageSize) return products;
+  }
+}
+
+export const adminProductsQuery = queryOptions({
+  queryKey: ["admin-products"],
+  queryFn: dbFetchAllProductsForAdmin,
+  staleTime: 15_000,
+});
+
 export async function dbUpsertProduct(p: Product) {
   const { error } = await supabase.from("products").upsert({
     id: p.id,
@@ -89,14 +117,26 @@ export async function dbUpsertProduct(p: Product) {
     is_new: p.isNew ?? false,
     is_best_seller: p.isBestSeller ?? false,
     is_featured: p.isFeatured ?? false,
+    is_active: p.isActive ?? true,
     rating: p.rating,
     reviews_count: p.reviewsCount,
   });
   return !error;
 }
+
+/** تبديل ظهور المنتج بنقرة واحدة (إخفاء / إظهار) دون حذف أي بيانات */
+export async function dbToggleProductVisibility(id: string, nextActiveState: boolean) {
+  const { error } = await supabase
+    .from("products")
+    .update({ is_active: nextActiveState })
+    .eq("id", id);
+  return !error;
+}
+
 export async function dbDeleteProduct(id: string) {
   return !(await supabase.from("products").update({ is_active: false }).eq("id", id)).error;
 }
+
 type RawOrder = Database["public"]["Tables"]["orders"]["Row"] & {
   order_items: Database["public"]["Tables"]["order_items"]["Row"][];
 };
