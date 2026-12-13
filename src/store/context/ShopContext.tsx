@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery, useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import type { CartItem, Product, User } from "@/store/types";
 import {
   productQuery,
+  adminProductsQuery,
   dbUpsertProduct,
   dbDeleteProduct,
+  dbToggleProductVisibility,
   publicSettingsQuery,
 } from "@/store/lib/db";
 import { effectivePrice, findVariant } from "@/store/lib/variants";
@@ -20,10 +22,18 @@ function useShopState() {
   const { data: settings } = useSuspenseQuery(publicSettingsQuery);
   const { data: catalog } = useSuspenseQuery(publicCatalogQuery);
   const { profile, currencies } = normalizeSettings(settings);
+
+  // منتجات واجهة العملاء (فقط النشطة والمعروضة)
   const products = rawProducts.map((p) => {
     const reviews = catalog.reviews.filter((r) => r.product_id === p.id);
-    return { ...p, brand: catalog.brands.find((b) => b.id === p.brandId)?.name ?? displayBrand(p.brand, profile.name), rating: reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : p.rating, reviewsCount: reviews.length };
+    return {
+      ...p,
+      brand: catalog.brands.find((b) => b.id === p.brandId)?.name ?? displayBrand(p.brand, profile.name),
+      rating: reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : p.rating,
+      reviewsCount: reviews.length,
+    };
   });
+
   const client = useQueryClient();
   const router = useRouter();
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -32,6 +42,7 @@ function useShopState() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [resolvedRole, setResolvedRole] = useState<{ userId: string; role: StoreRole } | null>(null);
   const userRole = resolvedRole?.userId === user?.id ? resolvedRole?.role ?? null : null;
+
   useEffect(() => {
     let active = true;
     setResolvedRole(null);
@@ -44,6 +55,23 @@ function useShopState() {
     }).catch(() => { /* Fail closed: never display owner controls on an error. */ });
     return () => { active = false; };
   }, [user?.id]);
+
+  // استعلام منتجات لوحة الإدارة الكاملة (الظاهرة والمخفية معاً)
+  const { data: rawAdminProducts } = useQuery({
+    ...adminProductsQuery,
+    enabled: Boolean(isAdmin || userRole),
+  });
+
+  const adminProducts = (rawAdminProducts ?? rawProducts).map((p) => {
+    const reviews = catalog.reviews.filter((r) => r.product_id === p.id);
+    return {
+      ...p,
+      brand: catalog.brands.find((b) => b.id === p.brandId)?.name ?? displayBrand(p.brand, profile.name),
+      rating: reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : p.rating,
+      reviewsCount: reviews.length,
+    };
+  });
+
   const [authReady, setAuthReady] = useState(false);
   const [currency, setCurrency] = useState<CurrencyCode>(currencies.defaultCode);
   const customRates = Object.fromEntries(currencies.items.map((c) => [c.code, c.rate]));
@@ -54,6 +82,7 @@ function useShopState() {
   const [toast, setToast] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+
   const refreshAdmin = useCallback(async () => {
     const {
       data: { user: authUser },
@@ -65,6 +94,7 @@ function useShopState() {
     const { data } = await supabase.rpc("is_admin");
     setIsAdmin(data === true);
   }, []);
+
   useEffect(() => {
     try {
       setCart(JSON.parse(localStorage.getItem("amber-cart") ?? "[]"));
@@ -107,10 +137,12 @@ function useShopState() {
     );
     return () => data.subscription.unsubscribe();
   }, [refreshAdmin]);
+
   useEffect(() => {
     if (!currencies.items.some((c) => c.code === currency && c.enabled))
       setCurrency(currencies.defaultCode);
   }, [currencies, currency]);
+
   useEffect(() => {
     if (hydrated) {
       localStorage.setItem("amber-cart", JSON.stringify(cart));
@@ -118,11 +150,13 @@ function useShopState() {
       localStorage.setItem("amber-currency", JSON.stringify(currency));
     }
   }, [cart, favorites, currency, hydrated]);
+
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 3000);
     return () => clearTimeout(timer);
   }, [toast]);
+
   const addToCart = (productId: string, quantity = 1, variantId?: string) => {
     const product = products.find((p) => p.id === productId);
     if (!product?.inStock) return;
@@ -139,8 +173,10 @@ function useShopState() {
       ];
     });
   };
+
   const removeFromCart = (productId: string, variantId?: string) =>
     setCart((p) => p.filter((i) => !(i.productId === productId && i.variantId === variantId)));
+
   const setQuantity = (productId: string, quantity: number, variantId?: string) => {
     if (quantity <= 0) {
       removeFromCart(productId, variantId);
@@ -156,20 +192,49 @@ function useShopState() {
       ),
     );
   };
+
   const upsertProduct = async (p: Product) => {
     const ok = await dbUpsertProduct(p);
-    if (ok) await client.invalidateQueries({ queryKey: ["products"] });
+    if (ok) {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["products"] }),
+        client.invalidateQueries({ queryKey: ["admin-products"] }),
+      ]);
+    }
     return ok;
   };
+
   const deleteProduct = async (id: string) => {
     const ok = await dbDeleteProduct(id);
-    if (ok) await client.invalidateQueries({ queryKey: ["products"] });
+    if (ok) {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["products"] }),
+        client.invalidateQueries({ queryKey: ["admin-products"] }),
+      ]);
+    }
     return ok;
   };
+
+  const toggleProductVisibility = async (id: string, nextActiveState: boolean) => {
+    const ok = await dbToggleProductVisibility(id, nextActiveState);
+    if (ok) {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["products"] }),
+        client.invalidateQueries({ queryKey: ["admin-products"] }),
+      ]);
+    }
+    return ok;
+  };
+
   return {
     catalog,
-    categories: catalog.categories.map((c) => ({ ...c, description: c.description ?? "", image: c.image ?? products.find((p) => p.category === c.id)?.image ?? profile.logoUrl })),
+    categories: catalog.categories.map((c) => ({
+      ...c,
+      description: c.description ?? "",
+      image: c.image ?? products.find((p) => p.category === c.id)?.image ?? profile.logoUrl,
+    })),
     products,
+    adminProducts,
     cart,
     favorites,
     user,
@@ -194,6 +259,7 @@ function useShopState() {
     setQuantity,
     upsertProduct,
     deleteProduct,
+    toggleProductVisibility,
     clearCart: () => setCart([]),
     toggleFavorite: (id: string) =>
       setFavorites((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])),
@@ -211,16 +277,20 @@ function useShopState() {
     }, 0),
   };
 }
+
 const ShopContext = createContext<ReturnType<typeof useShopState> | null>(null);
+
 export function ShopProvider({ children }: { children: ReactNode }) {
   const state = useShopState();
   return <ShopContext.Provider value={state}>{children}</ShopContext.Provider>;
 }
+
 export function useShop() {
   const ctx = useContext(ShopContext);
   if (!ctx) throw new Error("ShopProvider required");
   return ctx;
 }
+
 export function formatPrice(amount: number) {
   return formatPriceIn(amount, "SAR");
 }
