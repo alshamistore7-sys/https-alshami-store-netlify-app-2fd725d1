@@ -49,8 +49,8 @@ export function StoreLayout({ children }: { children: ReactNode }) {
   return (
     <div dir="rtl" className="pb-16 lg:pb-0">
       <Header
-        onSearch={(query) => {
-          void router.navigate({ to: "/search", search: { q: query } });
+        onSearch={(query, filters) => {
+          void router.navigate({ to: "/search", search: { q: query, ...filters } });
         }}
       />
       <main className="min-h-[60vh]">{children}</main>

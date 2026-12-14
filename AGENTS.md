@@ -33,6 +33,8 @@ use the editor.
 
 ## Store architecture
 
+- Share live-header and full-page product search/filter rules in src/store/lib/product-search.ts using public products only; keep applied filters in the search URL so navigation preserves results.
+
 - Wrap ShopContext integration tests in a fresh QueryClientProvider; keep the real administrative useQuery and mock only external data reads to avoid weakening production queries.
 - Product visibility and original soft deletion share is_active; explain this in administration rather than inventing a separate deletion state without approved persistence changes.
 

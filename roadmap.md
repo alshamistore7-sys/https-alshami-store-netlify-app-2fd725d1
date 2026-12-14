@@ -1,5 +1,11 @@
 # Store migration
 
+## Current request — store header source delivery
+- [x] Review existing header, identity, public products, search, notifications and filter dependencies.
+- [x] Prepare RTL two-row header, active-product live results and reusable filters; retain logo, cart, account, currency and existing navigation.
+- [x] Verify 91 tests and live menu/search/filter interactions at desktop and 360/390px phone widths; no build command or data writes. Unread notification state on a real account remains unverified.
+- [x] Deliver complete source files; no deployment or publication.
+
 ## Current request — limited product visibility corrections
 - [x] Guard missing administrative product lists without losing existing filters.
 - [x] Repair QueryClient test setup while preserving production administration queries.
