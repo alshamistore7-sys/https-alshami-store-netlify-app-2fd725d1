@@ -1,18 +1,21 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminProductsSection } from "@/store/views/AdminProductsSection";
+import type { Product } from "@/store/types";
 
-const state = vi.hoisted(() => ({ save: vi.fn(), toast: vi.fn(), canEdit: true }));
+const state = vi.hoisted(() => ({ save: vi.fn(), toast: vi.fn(), canEdit: true, adminProducts: undefined as Product[] | undefined, toggle: vi.fn(), remove: vi.fn() }));
 vi.mock("@/store/admin/AccessContext", () => ({ useAdminEdit: () => state.canEdit }));
 vi.mock("@/store/components/ImageUploader", () => ({ ImageUploader: () => null }));
 vi.mock("@/store/context/ShopContext", () => ({
   useShop: () => ({
+    adminProducts: state.adminProducts,
+    toggleProductVisibility: state.toggle,
     products: [{ id: "ehab-1", name: "منتج إيهاب", category: "cat-1", brand: "ماركة إيهاب", brandId: "brand-1", description: "الوصف المستورد", price: 82.142857, costPrice: 50, oldPrice: 100, stock: 10, notes: ["ميزة أصلية"], size: "", inStock: true, images: ["original.webp"], image: "", variants: [{ id: "variant-1", type: "size", label: "437مل", price: 98.571429, stock: 4, available: true }] }],
     categories: [{ id: "cat-1", name: "قسم إيهاب" }],
     catalog: { brands: [{ id: "brand-1", name: "ماركة إيهاب" }], categories: [{ id: "cat-1", name: "قسم إيهاب", parent_id: null }, { id: "sub-1", name: "قسم فرعي", parent_id: "cat-1" }] },
     currencies: { items: [{ code: "SAR", label: "ريال سعودي", rate: 1, enabled: true }, { code: "YER", label: "ريال يمني", rate: 140, enabled: true }] },
     currency: "YER", profile: { name: "الشامي" }, price: (n: number) => String(n),
-    upsertProduct: state.save, deleteProduct: vi.fn(), showToast: state.toast,
+    upsertProduct: state.save, deleteProduct: state.remove, showToast: state.toast,
   }),
 }));
 
@@ -20,8 +23,8 @@ async function edit() {
   render(<AdminProductsSection />);
   fireEvent.click(screen.getByRole("button", { name: "تعديل منتج إيهاب" }));
 }
-afterEach(cleanup);
-beforeEach(() => { state.canEdit = true; state.save.mockReset().mockResolvedValue(true); state.toast.mockReset(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+beforeEach(() => { state.canEdit = true; state.adminProducts = undefined; state.save.mockReset().mockResolvedValue(true); state.toast.mockReset(); state.toggle.mockReset().mockResolvedValue(true); state.remove.mockReset().mockResolvedValue(true); });
 
 describe("EHab-compatible product editing with existing storage", () => {
   it("changing input currency keeps saved prices, description, images and options unchanged", async () => {
@@ -70,5 +73,59 @@ describe("EHab-compatible product editing with existing storage", () => {
     expect(screen.getByRole("button", { name: "منتج جديد" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "تعديل منتج إيهاب" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "حذف منتج إيهاب" })).toBeDisabled();
+  });
+});
+
+describe("administrative product visibility safety", () => {
+  const hiddenProduct: Product = { id: "hidden-1", name: "منتج مخفي", sku: "HIDDEN-SKU", brand: "الشامي", category: "cat-1", price: 100, stock: 7, rating: 5, reviewsCount: 0, image: "saved.webp", images: ["saved.webp"], description: "بيانات محفوظة", notes: [], size: "", inStock: true, isActive: false };
+
+  it("uses the existing product list when administrative data is undefined", () => {
+    render(<AdminProductsSection />);
+    expect(screen.getByRole("button", { name: "تعديل منتج إيهاب" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "الظاهرة فقط (1)" }));
+    expect(screen.getByRole("button", { name: "إخفاء" })).toBeEnabled();
+  });
+
+  it("does not replace a loaded empty administrative list with public products", () => {
+    state.adminProducts = [];
+    render(<AdminProductsSection />);
+    expect(screen.queryByRole("button", { name: "تعديل منتج إيهاب" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "الكل (0)" })).toBeInTheDocument();
+  });
+
+  it("finds hidden products by SKU and shows them again without saving their other fields", async () => {
+    state.adminProducts = [hiddenProduct];
+    render(<AdminProductsSection />);
+    fireEvent.click(screen.getByRole("button", { name: "المخفية فقط (1)" }));
+    fireEvent.change(screen.getByLabelText("البحث في المنتجات"), { target: { value: "HIDDEN-SKU" } });
+    fireEvent.click(screen.getByRole("button", { name: "إظهار" }));
+    await waitFor(() => expect(state.toggle).toHaveBeenCalledWith("hidden-1", true));
+    expect(state.save).not.toHaveBeenCalled();
+    expect(state.remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "الظاهرة فقط (0)" }));
+    expect(screen.queryByRole("button", { name: "إظهار" })).not.toBeInTheDocument();
+  });
+
+  it("keeps original deletion separate as an action with confirmation", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<AdminProductsSection />);
+    fireEvent.click(screen.getByRole("button", { name: "حذف منتج إيهاب" }));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("الحذف البرمجي الأصلي"));
+    await waitFor(() => expect(state.remove).toHaveBeenCalledWith("ehab-1"));
+    expect(state.toggle).not.toHaveBeenCalled();
+  });
+
+  it("does not delete when confirmation is cancelled", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<AdminProductsSection />);
+    fireEvent.click(screen.getByRole("button", { name: "حذف منتج إيهاب" }));
+    expect(state.remove).not.toHaveBeenCalled();
+  });
+
+  it("disables visibility and deletion for read-only administration", () => {
+    state.adminProducts = [hiddenProduct]; state.canEdit = false;
+    render(<AdminProductsSection />);
+    expect(screen.getByRole("button", { name: "إظهار" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "حذف منتج مخفي" })).toBeDisabled();
   });
 });

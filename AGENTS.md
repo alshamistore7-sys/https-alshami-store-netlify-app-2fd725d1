@@ -33,6 +33,9 @@ use the editor.
 
 ## Store architecture
 
+- Wrap ShopContext integration tests in a fresh QueryClientProvider; keep the real administrative useQuery and mock only external data reads to avoid weakening production queries.
+- Product visibility and original soft deletion share is_active; explain this in administration rather than inventing a separate deletion state without approved persistence changes.
+
 - Keep bulk pricing under src/store/admin with narrow conditional price-only updates and existing products access; never send stock or options from stale bulk drafts, and report partial saves explicitly.
 
 - Keep inventory reporting under src/store/admin, use the existing products permission and URL search state, and never add variant quantities to parent stock; reporting must not mutate inventory or widen access.

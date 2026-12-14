@@ -7,11 +7,11 @@ import { HorizontalSlider, CircleCategories } from "@/store/components/Horizonta
 import { useShop } from "@/store/context/ShopContext";
 import { StoreBanners } from "@/store/components/StoreBanners";
 import { StoreReviews } from "@/store/components/StoreReviews";
-import type { CategoryId, Brand } from "@/store/types";
+import type { CategoryId } from "@/store/types";
 import { heroImage } from "@/store/data/images";
 import { Button } from "@/components/ui/button";
 
-function BrandsSlider({ brands }: { brands: Brand[] }) {
+function BrandsSlider({ brands }: { brands: ReturnType<typeof useShop>["catalog"]["brands"] }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
@@ -89,7 +89,6 @@ function BrandsSlider({ brands }: { brands: Brand[] }) {
         <Link
           key={brand.id}
           to={`/brand/${brand.id}`}
-          draggable={false}
           className="group flex w-32 shrink-0 flex-col items-center justify-between gap-2.5 rounded-2xl border border-border/60 bg-card p-3 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-brand-400 hover:shadow-md active:scale-95 sm:w-36"
         >
           <div className="flex h-20 w-20 items-center justify-center rounded-xl bg-background/80 p-2 sm:h-24 sm:w-24">

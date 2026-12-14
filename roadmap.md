@@ -1,5 +1,12 @@
 # Store migration
 
+## Current request — limited product visibility corrections
+- [x] Guard missing administrative product lists without losing existing filters.
+- [x] Repair QueryClient test setup while preserving production administration queries.
+- [x] Correct home brand typing and unsupported Link property without redesign.
+- [x] Explain original soft deletion versus visibility controls without changing persistence.
+- [x] Run regressions (79 passed) and automatic TypeScript/build checks (build OK); package complete source files without publishing. Live administrative writes and physical-phone gestures remain unverified; desktop mouse-drag browser check did not confirm scrolling.
+
 ## Current priority — EHab catalog replacement and feature transfer
 - [x] Identify the accessible source project: store of EHab v2 app.
 - [x] Obtain source CSV exports: 1,091 products, 136 categories, 76 brands, 179 option values and 2,344 image references.

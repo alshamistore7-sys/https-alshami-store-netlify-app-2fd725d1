@@ -21,6 +21,7 @@ type VisibilityFilter = "all" | "active" | "hidden";
 export function AdminProductsSection() {
   const {
     adminProducts,
+    products,
     upsertProduct,
     deleteProduct,
     toggleProductVisibility,
@@ -32,6 +33,8 @@ export function AdminProductsSection() {
     currencies,
     currency,
   } = useShop();
+
+  const allProducts = adminProducts ?? products ?? [];
 
   const canEdit = useAdminEdit();
   const [draft, setDraft] = useState<Product | null>(null);
@@ -111,15 +114,16 @@ export function AdminProductsSection() {
   }
 
   async function remove(id: string) {
-    if (!window.confirm("حذف هذا المنتج من المتجر؟")) return;
+    if (!canEdit) return;
+    if (!window.confirm("تنفيذ الحذف البرمجي الأصلي لهذا المنتج؟ سيُخفى من العملاء دون حذف بياناته أو صوره أو مخزونه. يستخدم الحذف الأصلي حالة الإخفاء نفسها، ويمكن إظهاره مجدداً من قائمة المخفية.")) return;
     const ok = await deleteProduct(id);
     showToast(ok ? "تم حذف المنتج" : "تعذر الحذف");
   }
 
-  const activeCount = adminProducts.filter((p) => (p.isActive ?? true)).length;
-  const hiddenCount = adminProducts.filter((p) => !(p.isActive ?? true)).length;
+  const activeCount = allProducts.filter((p) => (p.isActive ?? true)).length;
+  const hiddenCount = allProducts.filter((p) => !(p.isActive ?? true)).length;
 
-  const filteredProducts = adminProducts.filter((p) => {
+  const filteredProducts = allProducts.filter((p) => {
     const matchesSearch = p.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()) ||
       (p.sku && p.sku.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
     if (!matchesSearch) return false;
@@ -154,7 +158,7 @@ export function AdminProductsSection() {
             onClick={() => setVisibilityFilter("all")}
             className={`rounded-lg px-2.5 py-1 font-bold transition ${visibilityFilter === "all" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
           >
-            الكل ({adminProducts.length})
+            الكل ({allProducts.length})
           </button>
           <button
             type="button"
@@ -173,12 +177,16 @@ export function AdminProductsSection() {
         </div>
       </div>
 
+      <p className="mb-4 text-xs text-muted-foreground">
+        إخفاء/إظهار يغيّر ظهور المنتج للعملاء فقط. زر السلة ينفّذ الحذف البرمجي الأصلي بعد التأكيد، دون حذف البيانات أو الصور أو المخزون. كلاهما يستخدم حالة الإخفاء نفسها؛ لذلك تظهر المنتجات المحذوفة برمجياً ضمن المخفية ويمكن إظهارها مجدداً.
+      </p>
+
       {draft && (
         <form className="admin-editor" onSubmit={save}>
           <div className="col-span-full min-w-0 border-b pb-3">
             <div className="min-w-0">
               <h2 className="truncate text-lg font-bold">
-                {adminProducts.some((p) => p.id === draft.id) ? `تعديل منتج: ${draft.name || "بدون اسم"}` : "إضافة منتج جديد"}
+                {allProducts.some((p) => p.id === draft.id) ? `تعديل منتج: ${draft.name || "بدون اسم"}` : "إضافة منتج جديد"}
               </h2>
               <p className="text-xs text-muted-foreground text-pretty">البيانات الأساسية، الأسعار والمخزون، الصور، والألوان والمقاسات</p>
             </div>
@@ -552,7 +560,7 @@ export function AdminProductsSection() {
               <Button
                 variant="ghost"
                 size="icon"
-                title="حذف"
+                title="الحذف البرمجي الأصلي (دون حذف البيانات)"
                 aria-label={"حذف " + p.name}
                 onClick={() => remove(p.id)}
                 disabled={!canEdit}

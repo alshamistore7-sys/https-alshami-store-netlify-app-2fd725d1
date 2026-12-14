@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { supabase } from "@/integrations/supabase/client";
-import { dbFetchProducts } from "@/store/lib/db";
+import { dbFetchProducts, dbToggleProductVisibility, dbDeleteProduct } from "@/store/lib/db";
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { from: vi.fn() },
@@ -55,5 +55,26 @@ describe("full catalog product loading", () => {
     expect(products[500]?.id).toBe("product-500");
     expect(range).toHaveBeenNthCalledWith(1, 0, 499);
     expect(range).toHaveBeenNthCalledWith(2, 500, 999);
+  });
+});
+
+describe("visibility and original soft deletion writes", () => {
+  it.each([true, false])("changes only is_active to %s for visibility", async (active) => {
+    const eq = vi.fn().mockResolvedValue({ error: null });
+    const update = vi.fn().mockReturnValue({ eq });
+    vi.mocked(supabase.from).mockReturnValue({ update } as never);
+    expect(await dbToggleProductVisibility("product-1", active)).toBe(true);
+    expect(update).toHaveBeenCalledWith({ is_active: active });
+    expect(eq).toHaveBeenCalledWith("id", "product-1");
+  });
+
+  it("retains original soft deletion without a physical delete", async () => {
+    const eq = vi.fn().mockResolvedValue({ error: null });
+    const update = vi.fn().mockReturnValue({ eq });
+    const physicalDelete = vi.fn();
+    vi.mocked(supabase.from).mockReturnValue({ update, delete: physicalDelete } as never);
+    expect(await dbDeleteProduct("product-1")).toBe(true);
+    expect(update).toHaveBeenCalledWith({ is_active: false });
+    expect(physicalDelete).not.toHaveBeenCalled();
   });
 });
