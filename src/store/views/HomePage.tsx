@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from "react";
-import type { MouseEvent } from "react";
+import type { MouseEvent, CSSProperties } from "react";
 import { ArrowLeft, Sparkles, Award, Gem } from "lucide-react";
 import { Link } from "@/store/components/Link";
 import { ProductCard } from "@/store/components/ProductCard";
@@ -10,8 +10,17 @@ import { StoreReviews } from "@/store/components/StoreReviews";
 import type { CategoryId } from "@/store/types";
 import { heroImage } from "@/store/data/images";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "@tanstack/react-query";
+import {
+  heroBannersQuery,
+  defaultHeroSettings,
+} from "@/store/lib/hero-banner";
 
-function BrandsSlider({ brands }: { brands: ReturnType<typeof useShop>["catalog"]["brands"] }) {
+function BrandsSlider({
+  brands,
+}: {
+  brands: ReturnType<typeof useShop>["catalog"]["brands"];
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
@@ -123,19 +132,94 @@ export function HomePage({
 }) {
   const { products, profile, categories, catalog } = useShop();
 
+  const { data: heroSettings = defaultHeroSettings } =
+    useQuery(heroBannersQuery);
+
   const bestSellers = products.filter((p) => p.isBestSeller);
   const newArrivals = products.filter((p) => p.isNew);
   const featured = products.filter((p) => p.isFeatured);
   const offers = products.filter((p) => p.oldPrice && p.oldPrice > p.price);
 
+  const activeBanners = heroSettings.banners
+    .filter((banner) => banner.isActive)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  useEffect(() => {
+    if (!heroSettings.autoRotate || activeBanners.length <= 1) {
+      setCurrentIndex(0);
+      return;
+    }
+
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const interval = window.setInterval(() => {
+      setCurrentIndex((previous) => (previous + 1) % activeBanners.length);
+    }, heroSettings.rotateIntervalSec * 1000);
+
+    return () => window.clearInterval(interval);
+  }, [
+    heroSettings.autoRotate,
+    heroSettings.rotateIntervalSec,
+    activeBanners.length,
+  ]);
+
+  useEffect(() => {
+    if (currentIndex >= activeBanners.length) {
+      setCurrentIndex(0);
+    }
+  }, [currentIndex, activeBanners.length]);
+
+  const selectedBanner = activeBanners.find(
+    (banner) => banner.id === heroSettings.activeBannerId,
+  );
+
+  const currentBanner = heroSettings.autoRotate
+    ? activeBanners[currentIndex] || selectedBanner
+    : selectedBanner || activeBanners[0];
+
+  const desktopImage = currentBanner?.desktopImageUrl || heroImage;
+  const mobileImage = currentBanner?.mobileImageUrl || "";
+
+  const desktopPosition =
+    currentBanner?.desktopPosition || "center 55%";
+
+  const mobilePosition =
+    currentBanner?.mobilePosition || "35% center";
+
+  const heroStyle = {
+    "--hero-desktop-min-height": `${heroSettings.desktopHeight || 390}px`,
+    "--hero-mobile-min-height": `${heroSettings.mobileHeight || 290}px`,
+    "--hero-image-position-desktop": desktopPosition,
+    "--hero-image-position-mobile": mobilePosition,
+  } as CSSProperties;
+
   return (
     <div>
-      <section className="store-hero">
-        <img
-          src={heroImage}
-          alt={`عطر من ${profile.name}`}
-          fetchPriority="high"
-        />
+      <section className="store-hero" style={heroStyle}>
+        <picture>
+          {mobileImage && (
+            <source
+              media="(max-width: 640px)"
+              srcSet={mobileImage}
+            />
+          )}
+
+          <img
+            src={desktopImage}
+            alt={`واجهة ${profile.name}`}
+            fetchPriority="high"
+            style={{
+              objectPosition: desktopPosition,
+            }}
+          />
+        </picture>
 
         <div className="container-shop">
           <div className="hero-copy">
@@ -176,7 +260,7 @@ export function HomePage({
         </div>
       </section>
 
-      {/* أقسام المتجر الرئيسية - مستقلة عن الماركات */}
+      {/* أقسام المتجر الرئيسية */}
       <section className="container-shop py-12">
         <SectionTitle
           kicker="تسوّق حسب القسم"
@@ -189,6 +273,7 @@ export function HomePage({
         />
       </section>
 
+      {/* الأكثر مبيعاً */}
       <section className="container-shop py-8">
         <SectionTitle
           kicker="اختيار العملاء"
@@ -204,7 +289,7 @@ export function HomePage({
 
       <StoreBanners placement="home" />
 
-      {/* الماركات - شريط أفقي مستقل */}
+      {/* الماركات */}
       {catalog.brands.length > 0 && (
         <section className="container-shop py-8">
           <SectionTitle
@@ -216,6 +301,7 @@ export function HomePage({
         </section>
       )}
 
+      {/* أحدث المنتجات */}
       <section className="container-shop py-8">
         <SectionTitle
           kicker="وصل حديثاً"
@@ -229,6 +315,7 @@ export function HomePage({
         </HorizontalSlider>
       </section>
 
+      {/* المنتجات المميزة */}
       <section className="container-shop py-8">
         <SectionTitle
           kicker="مختارات ذهبية"
@@ -242,6 +329,7 @@ export function HomePage({
         </HorizontalSlider>
       </section>
 
+      {/* العروض والخصومات */}
       <section className="container-shop py-8 pb-16">
         <SectionTitle
           kicker="وفّر أكثر"
@@ -282,4 +370,4 @@ export function SectionTitle({
       <span className="mt-1 h-1 w-16 rounded-full bg-gradient-to-l from-brand-600 to-brand-300" />
     </div>
   );
-      }
+}
