@@ -1,11 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Link as RouterLink, useRouterState, useSearch } from "@tanstack/react-router";
-import { Search, ShoppingBag, Heart, User as UserIcon, Menu, Phone, LogOut, Bell, SlidersHorizontal } from "lucide-react";
+import { Search, Heart, Menu, Phone, Coins, Check, SlidersHorizontal } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { useShop } from "@/store/context/ShopContext";
-import { dbFetchNotifications } from "@/store/lib/db";
 import { searchProducts, type ProductFilters } from "@/store/lib/product-search";
 import { StoreBrand } from "./StoreBrand";
 import { Link } from "./Link";
@@ -17,7 +16,7 @@ const headerPalette = {
   "--header-gold": "#D4AF37",
   "--header-white": "#FFFFFF",
 } as CSSProperties;
-const circle = "relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border bg-[var(--header-white)] text-[var(--header-burgundy)] shadow-sm transition-colors hover:bg-[var(--header-cream)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--header-turquoise)] sm:h-11 sm:w-11";
+const circle = "relative grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-[var(--header-white)] text-[var(--header-burgundy)] shadow-sm transition-colors hover:bg-[var(--header-cream)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--header-turquoise)] sm:h-10 sm:w-10";
 
 export function Header({ onSearch }: { onSearch: (query: string, filters?: ProductFilters) => void }) {
   const { cartCount, favorites, user, signOut, profile, currency, setCurrency, currencies, categories, products, catalog } = useShop();
@@ -31,13 +30,6 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
   const [scrolled, setScrolled] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const { data: notifications = [] } = useQuery({
-    queryKey: ["header-notifications", user?.id ?? null, pathname],
-    queryFn: () => dbFetchNotifications(user?.id),
-    enabled: Boolean(user),
-    staleTime: 0,
-  });
-  const hasUnread = Boolean(user) && notifications.some((item) => !item.is_read);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -101,11 +93,11 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
       <div className="hidden bg-ink-900 py-1.5 text-center text-xs font-semibold text-brand-200 md:block">
         توصيل مجاني للطلبات فوق 300 ر.س — إرجاع مجاني خلال 14 يوماً
       </div>
-      <div className="container-shop grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-3 sm:gap-4">
+      <div className="container-shop grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1.5 sm:py-2 sm:gap-3">
         <Link to="/" onClick={() => setMenuOpen(false)} className="min-w-0 [&_.store-brand-name]:text-[var(--header-burgundy)] [&_.store-brand-name]:text-xs sm:[&_.store-brand-name]:text-lg">
           <StoreBrand />
         </Link>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <Button variant="unstyled" size="unstyled" type="button" className={circle} onClick={() => setMenuOpen(true)} aria-label="القائمة" aria-expanded={menuOpen}>
             <Menu size={21} />
           </Button>
@@ -113,26 +105,38 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
             <Heart size={21} />
             {favorites.length > 0 && <span className="absolute -top-1 -left-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-[var(--header-burgundy)] px-1 text-[10px] font-bold text-[var(--header-white)]">{favorites.length}</span>}
           </Link>
-          <Link to="/notifications" className={circle} aria-label="الإشعارات">
-            <Bell size={21} />
-            {hasUnread && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--header-burgundy)] ring-2 ring-[var(--header-white)]"><span className="sr-only">يوجد إشعار غير مقروء</span></span>}
-          </Link>
+          <DropdownMenu dir="rtl">
+            <DropdownMenuTrigger asChild>
+              <Button variant="unstyled" size="unstyled" type="button" className={circle} aria-label={`عملة المتجر: ${selectedCurrency?.label ?? currency}`}>
+                <Coins size={19} />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" style={headerPalette} className="z-[60] min-w-44 bg-[var(--header-white)] text-[var(--header-burgundy)]">
+              <DropdownMenuLabel className="text-right">اختيار العملة</DropdownMenuLabel>
+              {currencies.items.filter((item) => item.enabled).map((item) => (
+                <DropdownMenuItem key={item.code} onSelect={() => setCurrency(item.code)} className="flex items-center justify-between gap-3">
+                  <span>{item.label} ({item.code})</span>
+                  {item.code === currency && <Check size={15} className="text-[var(--header-turquoise)]" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
-      <div ref={searchRef} className="container-shop relative pb-3" onKeyDown={(event) => {
+      <div ref={searchRef} className="container-shop relative pb-2" onKeyDown={(event) => {
         if (event.key === "Escape") { setResultsOpen(false); inputRef.current?.focus(); }
       }}>
         <form onSubmit={submitSearch} role="search" className="relative flex items-center rounded-full border border-border bg-[var(--header-white)] shadow-sm focus-within:ring-2 focus-within:ring-[var(--header-turquoise)]/30">
-          <Button variant="unstyled" size="unstyled" type="submit" aria-label="بحث" className="absolute right-2 grid h-9 w-9 place-items-center rounded-full text-[var(--header-burgundy)]">
-            <Search size={21} />
+          <Button variant="unstyled" size="unstyled" type="submit" aria-label="بحث" className="absolute right-1.5 grid h-8 w-8 place-items-center rounded-full text-[var(--header-burgundy)]">
+            <Search size={18} />
           </Button>
           <input ref={inputRef} type="search" value={query} onChange={(event) => { setQuery(event.target.value); setResultsOpen(true); }} onFocus={() => setResultsOpen(true)}
             placeholder="ابحث عن منتج، قسم، أو ماركة..." aria-label="ابحث عن منتج، قسم، أو ماركة..." aria-controls="header-search-results" aria-expanded={resultsOpen && Boolean(query.trim() || hasFilters)}
-            className="min-w-0 w-full rounded-full bg-transparent py-3.5 pr-12 pl-14 text-xs text-[var(--header-burgundy)] placeholder:text-[var(--header-burgundy)] placeholder:opacity-60 outline-hidden sm:text-sm" />
+            className="min-w-0 w-full rounded-full bg-transparent py-2.5 pr-11 pl-12 text-xs text-[var(--header-burgundy)] placeholder:text-[var(--header-burgundy)] placeholder:opacity-60 outline-hidden sm:text-sm" />
           <Button variant="unstyled" size="unstyled" type="button" aria-label="فلاتر المنتجات" onClick={() => { setResultsOpen(false); setFiltersOpen(true); }}
-            className="absolute left-2 grid h-9 w-9 place-items-center rounded-full bg-[var(--header-turquoise)] text-[var(--header-white)] shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--header-burgundy)]">
-            <SlidersHorizontal size={19} />
+            className="absolute left-1 grid h-8 w-8 place-items-center rounded-full bg-[var(--header-turquoise)] text-[var(--header-white)] shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--header-burgundy)]">
+            <SlidersHorizontal size={16} />
             {hasFilters && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--header-gold)]" />}
           </Button>
         </form>
@@ -152,15 +156,6 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
         )}
       </div>
 
-      <div className="container-shop flex flex-wrap items-center justify-end gap-3 pb-2 text-xs">
-        <Link to="/cart" className="flex items-center gap-1.5" aria-label="سلة المشتريات"><ShoppingBag size={17} />السلة {cartCount > 0 ? `(${cartCount})` : ""}</Link>
-        <Link to={user ? "/account" : "/login"} className="flex items-center gap-1.5"><UserIcon size={17} />{user ? "حسابي" : "دخول"}</Link>
-        {user && <Button variant="unstyled" size="unstyled" type="button" onClick={signOut} aria-label="تسجيل الخروج" className="flex items-center gap-1"><LogOut size={16} />خروج</Button>}
-        <select aria-label="عملة المتجر" className="min-w-0 rounded-lg border border-border bg-[var(--header-white)] px-2 py-1 text-xs" value={currency} onChange={(event) => setCurrency(event.target.value)}>
-          {currencies.items.filter((item) => item.enabled).map((item) => <option key={item.code} value={item.code}>{item.label} ({item.code})</option>)}
-        </select>
-      </div>
-
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="right" dir="rtl" style={headerPalette} className="w-[90vw] overflow-y-auto bg-[var(--header-cream)] text-[var(--header-burgundy)] sm:max-w-sm">
           <SheetHeader className="mt-6 text-right"><SheetTitle>قائمة المتجر</SheetTitle><SheetDescription>الأقسام وروابط التنقل والحساب</SheetDescription></SheetHeader>
@@ -169,6 +164,7 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
               {navItems.map((item) => <li key={item.to}><Link to={item.to} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 hover:bg-[var(--header-white)]">{item.label}</Link></li>)}
               <li><Link to="/favorites" onClick={() => setMenuOpen(false)} className="block px-3 py-2.5">المفضلة ({favorites.length})</Link></li>
               <li><Link to="/cart" onClick={() => setMenuOpen(false)} className="block px-3 py-2.5">سلة المشتريات ({cartCount})</Link></li>
+              <li><Link to={user ? "/account" : "/login"} onClick={() => setMenuOpen(false)} className="block px-3 py-2.5">{user ? "حسابي" : "دخول"}</Link></li>
               <li><Link to="/notifications" onClick={() => setMenuOpen(false)} className="block px-3 py-2.5">الإشعارات</Link></li>
               {user ? <li><Button variant="unstyled" size="unstyled" type="button" onClick={() => { signOut(); setMenuOpen(false); }} className="block w-full px-3 py-2.5 text-right">تسجيل الخروج ({user.name})</Button></li>
                 : <li><Link to="/login" onClick={() => setMenuOpen(false)} className="block px-3 py-2.5">تسجيل الدخول / إنشاء حساب</Link></li>}
