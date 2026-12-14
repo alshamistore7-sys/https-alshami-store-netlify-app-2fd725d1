@@ -10,13 +10,13 @@ import { StoreBrand } from "./StoreBrand";
 import { Link } from "./Link";
 
 const headerPalette = {
-  "--header-turquoise": "#3A9D9D",
-  "--header-burgundy": "#8B3A3A",
-  "--header-cream": "#FCFBF7",
-  "--header-gold": "#D4AF37",
-  "--header-white": "#FFFFFF",
+  "--header-turquoise": "#168F8F",
+  "--header-burgundy": "#55233F",
+  "--header-cream": "#FFFFFF",
+  "--header-light": "#F5F5F5",
+  "--header-text": "#111111",
 } as CSSProperties;
-const circle = "relative grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-[var(--header-white)] text-[var(--header-burgundy)] shadow-sm transition-colors hover:bg-[var(--header-cream)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--header-turquoise)] sm:h-10 sm:w-10";
+const circle = "relative grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-white text-[var(--header-burgundy)] shadow-sm transition-colors hover:bg-[var(--header-light)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--header-turquoise)] sm:h-10 sm:w-10";
 
 export function Header({ onSearch }: { onSearch: (query: string, filters?: ProductFilters) => void }) {
   const { cartCount, favorites, user, signOut, profile, currency, setCurrency, currencies, categories, products, catalog } = useShop();
@@ -39,155 +39,259 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
   }, []);
 
   useEffect(() => {
-    setMenuOpen(false);
-    setResultsOpen(false);
-  }, [pathname]);
+    if (typeof urlSearch === "object" && urlSearch !== null && "q" in urlSearch && typeof urlSearch.q === "string") {
+      setQuery(urlSearch.q);
+    }
+  }, [urlSearch]);
+
+  const liveList = query.trim() || Object.keys(filters).length > 0 ? searchProducts(products, query, filters) : [];
+  const topResults = liveList.slice(0, 6);
 
   useEffect(() => {
-    if (pathname !== "/search") return;
-    setQuery(urlSearch.q ?? "");
-    setFilters({
-      ...(urlSearch.category ? { category: urlSearch.category } : {}),
-      ...(urlSearch.brand ? { brand: urlSearch.brand } : {}),
-      ...(urlSearch.min ? { min: urlSearch.min } : {}),
-      ...(urlSearch.max ? { max: urlSearch.max } : {}),
-      ...(urlSearch.available ? { available: true } : {}),
-    });
-  }, [pathname, urlSearch.q, urlSearch.category, urlSearch.brand, urlSearch.min, urlSearch.max, urlSearch.available]);
-
-  useEffect(() => {
-    const closeOutside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !searchRef.current?.contains(event.target)) setResultsOpen(false);
-    };
-    const closeOnHash = () => setMenuOpen(false);
-    document.addEventListener("pointerdown", closeOutside);
-    window.addEventListener("hashchange", closeOnHash);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      window.removeEventListener("hashchange", closeOnHash);
-    };
+    function handleClickOutside(e: MouseEvent) {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setResultsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const navItems = [
-    { label: "الرئيسية", to: "/" },
-    { label: "جميع المنتجات", to: "/category/all" },
-    { label: "من نحن", to: "/about" },
-    { label: "العروض", to: "/offers" },
-    ...categories.filter((category) => !category.parent_id).map((category) => ({ label: category.name, to: `/category/${category.id}` })),
-  ];
-  const rate = currency === "SAR" ? 1 : currencies.items.find((item) => item.code === currency)?.rate ?? 1;
-  const selectedCurrency = currencies.items.find((item) => item.code === currency);
-  const hasFilters = Boolean(filters.category || filters.brand || filters.min || filters.max || filters.available);
-  const results = query.trim() || hasFilters ? searchProducts(products, query, catalog.categories, catalog.brands, filters, rate) : [];
-  const visibleResults = results.slice(0, 8);
-  const submitSearch = (event?: FormEvent) => {
-    event?.preventDefault();
-    setMenuOpen(false);
+  function handleSearchSubmit(e: FormEvent) {
+    e.preventDefault();
     setResultsOpen(false);
-    setFiltersOpen(false);
-    onSearch(query.trim(), filters);
-  };
+    onSearch(query, filters);
+  }
+
+  function handleQuickSelect() {
+    setResultsOpen(false);
+  }
+
+  const enabledCurrencies = currencies.items.filter((c) => c.enabled);
+  const activeCurrency = currencies.items.find((c) => c.code === currency) || enabledCurrencies[0];
 
   return (
-    <header dir="rtl" style={headerPalette} className={`sticky top-0 z-50 border-b border-[var(--header-gold)]/30 bg-[var(--header-cream)] text-[var(--header-burgundy)] ${scrolled ? "shadow-card" : "shadow-sm"}`}>
-      <div className="hidden bg-ink-900 py-1.5 text-center text-xs font-semibold text-brand-200 md:block">
-        توصيل مجاني للطلبات فوق 300 ر.س — إرجاع مجاني خلال 14 يوماً
-      </div>
-      <div className="container-shop grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1.5 sm:py-2 sm:gap-3">
-        <Link to="/" onClick={() => setMenuOpen(false)} className="min-w-0 [&_.store-brand-name]:text-[var(--header-burgundy)] [&_.store-brand-name]:text-xs sm:[&_.store-brand-name]:text-lg">
-          <StoreBrand />
-        </Link>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <Button variant="unstyled" size="unstyled" type="button" className={circle} onClick={() => setMenuOpen(true)} aria-label="القائمة" aria-expanded={menuOpen}>
-            <Menu size={21} />
-          </Button>
-          <Link to="/favorites" className={circle} aria-label="المفضلة">
-            <Heart size={21} />
-            {favorites.length > 0 && <span className="absolute -top-1 -left-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-[var(--header-burgundy)] px-1 text-[10px] font-bold text-[var(--header-white)]">{favorites.length}</span>}
-          </Link>
-          <DropdownMenu dir="rtl">
-            <DropdownMenuTrigger asChild>
-              <Button variant="unstyled" size="unstyled" type="button" className={circle} aria-label={`عملة المتجر: ${selectedCurrency?.label ?? currency}`}>
-                <Coins size={19} />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" style={headerPalette} className="z-[60] min-w-44 bg-[var(--header-white)] text-[var(--header-burgundy)]">
-              <DropdownMenuLabel className="text-right">اختيار العملة</DropdownMenuLabel>
-              {currencies.items.filter((item) => item.enabled).map((item) => (
-                <DropdownMenuItem key={item.code} onSelect={() => setCurrency(item.code)} className="flex items-center justify-between gap-3">
-                  <span>{item.label} ({item.code})</span>
-                  {item.code === currency && <Check size={15} className="text-[var(--header-turquoise)]" />}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+    <header dir="rtl" style={headerPalette} className={`store-header sticky top-0 z-40 bg-white transition-shadow ${scrolled ? "shadow-md" : ""}`}>
+      <div className="container-shop py-2 sm:py-2.5">
+        <div className="flex items-center justify-between gap-3">
+          <RouterLink to="/" className="flex shrink-0 items-center gap-2.5 transition-opacity hover:opacity-90">
+            <StoreBrand />
+          </RouterLink>
+
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" aria-label="اختيار العملة" title={`العملة الحالية: ${activeCurrency?.label || currency}`} className={circle}>
+                  <Coins className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <span className="sr-only">اختيار العملة</span>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 text-right z-[60] bg-white border border-[#E5E5E5] shadow-lg">
+                <DropdownMenuLabel className="text-xs text-muted-foreground">اختر عملة العرض</DropdownMenuLabel>
+                {enabledCurrencies.map((c) => {
+                  const selected = c.code === currency;
+                  return (
+                    <DropdownMenuItem
+                      key={c.code}
+                      onClick={() => setCurrency(c.code)}
+                      className={`flex items-center justify-between gap-2 px-3 py-2 text-sm cursor-pointer ${selected ? "font-bold text-[var(--header-turquoise)] bg-[var(--header-light)]" : ""}`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span>{c.label}</span>
+                        <span className="text-xs text-muted-foreground">({c.symbol})</span>
+                      </span>
+                      {selected && <Check className="h-4 w-4 text-[var(--header-turquoise)]" />}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <RouterLink to="/favorites" aria-label="المفضلة" className={circle}>
+              <Heart className="h-4 w-4 sm:h-5 sm:w-5" />
+              {favorites.length > 0 && (
+                <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--header-turquoise)] px-1 text-[11px] font-bold text-white shadow-sm">
+                  {favorites.length}
+                </span>
+              )}
+            </RouterLink>
+
+            <button type="button" onClick={() => setMenuOpen(true)} aria-label="القائمة الرئيسية" className={circle}>
+              <Menu className="h-4 w-4 sm:h-5 sm:w-5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-2" ref={searchRef}>
+          <form onSubmit={handleSearchSubmit} className="relative flex items-center">
+            <span className="pointer-events-none absolute right-3 text-[var(--header-burgundy)]">
+              <Search className="h-4 w-4 sm:h-5 sm:w-5" />
+            </span>
+            <input
+              ref={inputRef}
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setResultsOpen(true);
+              }}
+              onFocus={() => setResultsOpen(true)}
+              placeholder="ابحث عن عطر، مكياج، قسم، أو ماركة..."
+              className="h-10 w-full rounded-full border border-border bg-white pr-10 pl-11 text-xs sm:text-sm text-foreground shadow-inner outline-hidden transition focus:border-[var(--header-turquoise)] focus:ring-2 focus:ring-[var(--header-turquoise)]/20"
+            />
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(true)}
+              aria-label="تصفية البحث"
+              className="absolute left-2 grid h-7 w-7 place-items-center rounded-full text-muted-foreground transition hover:bg-[var(--header-light)] hover:text-[var(--header-turquoise)] sm:h-8 sm:w-8"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+            </button>
+
+            {resultsOpen && topResults.length > 0 && (
+              <div className="absolute top-full right-0 left-0 z-50 mt-1 max-h-80 overflow-y-auto rounded-2xl border border-border bg-white p-2 shadow-xl">
+                <div className="px-3 py-1.5 text-xs font-semibold text-muted-foreground">نتائج البحث الفوري ({liveList.length})</div>
+                <div className="divide-y divide-border/50">
+                  {topResults.map((p) => (
+                    <RouterLink
+                      key={p.id}
+                      to="/product/$productId"
+                      params={{ productId: p.id }}
+                      onClick={handleQuickSelect}
+                      className="flex items-center gap-3 p-2 transition hover:bg-[var(--header-light)]"
+                    >
+                      <img src={p.image || profile.logoUrl} alt={p.name} className="h-12 w-12 rounded-lg object-contain bg-muted" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-xs sm:text-sm font-semibold text-foreground">{p.name}</div>
+                        <div className="truncate text-xs text-muted-foreground">{p.brand || p.category}</div>
+                      </div>
+                      <div className="text-left text-xs sm:text-sm font-bold text-[var(--header-burgundy)]">{p.price} {currency}</div>
+                    </RouterLink>
+                  ))}
+                </div>
+                {liveList.length > topResults.length && (
+                  <button type="submit" className="mt-1 w-full rounded-xl bg-[var(--header-light)] py-2 text-center text-xs font-bold text-[var(--header-turquoise)] transition hover:bg-[var(--header-turquoise)]/15">
+                    عرض جميع النتائج ({liveList.length})
+                  </button>
+                )}
+              </div>
+            )}
+          </form>
         </div>
       </div>
 
-      <div ref={searchRef} className="container-shop relative pb-2" onKeyDown={(event) => {
-        if (event.key === "Escape") { setResultsOpen(false); inputRef.current?.focus(); }
-      }}>
-        <form onSubmit={submitSearch} role="search" className="relative flex items-center rounded-full border border-border bg-[var(--header-white)] shadow-sm focus-within:ring-2 focus-within:ring-[var(--header-turquoise)]/30">
-          <Button variant="unstyled" size="unstyled" type="submit" aria-label="بحث" className="absolute right-1.5 grid h-8 w-8 place-items-center rounded-full text-[var(--header-burgundy)]">
-            <Search size={18} />
-          </Button>
-          <input ref={inputRef} type="search" value={query} onChange={(event) => { setQuery(event.target.value); setResultsOpen(true); }} onFocus={() => setResultsOpen(true)}
-            placeholder="ابحث عن منتج، قسم، أو ماركة..." aria-label="ابحث عن منتج، قسم، أو ماركة..." aria-controls="header-search-results" aria-expanded={resultsOpen && Boolean(query.trim() || hasFilters)}
-            className="min-w-0 w-full rounded-full bg-transparent py-2.5 pr-11 pl-12 text-xs text-[var(--header-burgundy)] placeholder:text-[var(--header-burgundy)] placeholder:opacity-60 outline-hidden sm:text-sm" />
-          <Button variant="unstyled" size="unstyled" type="button" aria-label="فلاتر المنتجات" onClick={() => { setResultsOpen(false); setFiltersOpen(true); }}
-            className="absolute left-1 grid h-8 w-8 place-items-center rounded-full bg-[var(--header-turquoise)] text-[var(--header-white)] shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--header-burgundy)]">
-            <SlidersHorizontal size={16} />
-            {hasFilters && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--header-gold)]" />}
-          </Button>
-        </form>
-        {resultsOpen && Boolean(query.trim() || hasFilters) && (
-          <div id="header-search-results" aria-label="نتائج البحث الفوري" className="absolute inset-x-4 top-full z-50 max-h-[55dvh] overflow-y-auto rounded-2xl border border-border bg-[var(--header-white)] p-2 shadow-lift sm:inset-x-6">
-            <p role="status" className="px-3 py-2 text-xs">{results.length ? `${results.length} نتيجة مطابقة` : "لا توجد نتائج مطابقة"}</p>
-            <ul>
-              {visibleResults.map((product) => <li key={product.id}>
-                <RouterLink to="/product/$productId" params={{ productId: product.id }} onClick={() => setResultsOpen(false)} className="flex items-center gap-3 rounded-xl p-3 hover:bg-[var(--header-cream)] focus-visible:outline-2 focus-visible:outline-[var(--header-turquoise)]">
-                  {product.image && <img src={product.image} alt="" width={48} height={48} loading="lazy" className="h-12 w-12 shrink-0 rounded-lg object-contain" />}
-                  <span className="min-w-0"><span className="block break-words text-sm font-bold">{product.name}</span><span className="block text-xs opacity-75">{product.brand}</span></span>
-                </RouterLink>
-              </li>)}
-            </ul>
-            {results.length > 0 && <Button variant="unstyled" size="unstyled" type="button" onClick={() => submitSearch()} className="w-full rounded-xl bg-[var(--header-turquoise)] p-3 text-sm font-bold text-[var(--header-white)]">عرض جميع النتائج</Button>}
-          </div>
-        )}
-      </div>
-
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="right" dir="rtl" style={headerPalette} className="w-[90vw] overflow-y-auto bg-[var(--header-cream)] text-[var(--header-burgundy)] sm:max-w-sm">
-          <SheetHeader className="mt-6 text-right"><SheetTitle>قائمة المتجر</SheetTitle><SheetDescription>الأقسام وروابط التنقل والحساب</SheetDescription></SheetHeader>
-          <nav aria-label="قائمة التنقل" className="mt-5">
-            <ul className="flex flex-col gap-1 text-sm font-bold">
-              {navItems.map((item) => <li key={item.to}><Link to={item.to} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 hover:bg-[var(--header-white)]">{item.label}</Link></li>)}
-              <li><Link to="/favorites" onClick={() => setMenuOpen(false)} className="block px-3 py-2.5">المفضلة ({favorites.length})</Link></li>
-              <li><Link to="/cart" onClick={() => setMenuOpen(false)} className="block px-3 py-2.5">سلة المشتريات ({cartCount})</Link></li>
-              <li><Link to={user ? "/account" : "/login"} onClick={() => setMenuOpen(false)} className="block px-3 py-2.5">{user ? "حسابي" : "دخول"}</Link></li>
-              <li><Link to="/notifications" onClick={() => setMenuOpen(false)} className="block px-3 py-2.5">الإشعارات</Link></li>
-              {user ? <li><Button variant="unstyled" size="unstyled" type="button" onClick={() => { signOut(); setMenuOpen(false); }} className="block w-full px-3 py-2.5 text-right">تسجيل الخروج ({user.name})</Button></li>
-                : <li><Link to="/login" onClick={() => setMenuOpen(false)} className="block px-3 py-2.5">تسجيل الدخول / إنشاء حساب</Link></li>}
-            </ul>
-            {profile.phone && <a href={`tel:${profile.phone.replace(/[^+\d]/g, "")}`} dir="ltr" className="mt-5 flex items-center justify-end gap-2"><Phone size={16} />{profile.phone}</a>}
-          </nav>
+        <SheetContent side="right" className="w-[300px] sm:w-[360px] bg-white p-0">
+          <SheetHeader className="border-b border-border p-4 text-right">
+            <SheetTitle className="text-right text-base font-bold text-[var(--header-burgundy)]">القائمة الرئيسية</SheetTitle>
+            <SheetDescription className="text-right text-xs text-muted-foreground">تصفح أقسام ومتجر الشامي للعطور والتجميل</SheetDescription>
+          </SheetHeader>
+          <div className="flex flex-col p-4 space-y-3">
+            <RouterLink to="/" onClick={() => setMenuOpen(false)} className="rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:bg-[var(--header-light)] hover:text-[var(--header-turquoise)]">
+              الرئيسية
+            </RouterLink>
+            <RouterLink to="/cart" onClick={() => setMenuOpen(false)} className="flex items-center justify-between rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:bg-[var(--header-light)] hover:text-[var(--header-turquoise)]">
+              <span>سلة المشتريات</span>
+              {cartCount > 0 && <span className="rounded-full bg-[var(--header-turquoise)] px-2 py-0.5 text-xs text-white">{cartCount}</span>}
+            </RouterLink>
+            <RouterLink to="/favorites" onClick={() => setMenuOpen(false)} className="flex items-center justify-between rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:bg-[var(--header-light)] hover:text-[var(--header-turquoise)]">
+              <span>المفضلة</span>
+              {favorites.length > 0 && <span className="rounded-full bg-[var(--header-turquoise)] px-2 py-0.5 text-xs text-white">{favorites.length}</span>}
+            </RouterLink>
+            <RouterLink to="/track" onClick={() => setMenuOpen(false)} className="rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:bg-[var(--header-light)] hover:text-[var(--header-turquoise)]">
+              تتبع طلبي
+            </RouterLink>
+            <RouterLink to="/orders" onClick={() => setMenuOpen(false)} className="rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:bg-[var(--header-light)] hover:text-[var(--header-turquoise)]">
+              طلباتي السابقة
+            </RouterLink>
+
+            <div className="pt-2 border-t border-border">
+              {user ? (
+                <div className="space-y-2">
+                  <RouterLink to="/admin" onClick={() => setMenuOpen(false)} className="block rounded-xl bg-[var(--header-light)] px-4 py-2.5 text-sm font-bold text-[var(--header-burgundy)]">
+                    لوحة التحكم
+                  </RouterLink>
+                  <button type="button" onClick={() => { signOut(); setMenuOpen(false); }} className="w-full text-right rounded-xl px-4 py-2 text-sm text-destructive hover:bg-destructive/10">
+                    تسجيل الخروج
+                  </button>
+                </div>
+              ) : (
+                <RouterLink to="/login" onClick={() => setMenuOpen(false)} className="block rounded-xl bg-[var(--header-turquoise)] px-4 py-2.5 text-center text-sm font-bold text-white shadow-sm hover:brightness-95">
+                  تسجيل الدخول / حسابي
+                </RouterLink>
+              )}
+            </div>
+
+            {profile.phone && (
+              <div className="pt-3 border-t border-border text-xs text-muted-foreground">
+                <a href={`tel:${profile.phone}`} className="flex items-center gap-2 text-[var(--header-turquoise)] font-medium">
+                  <Phone className="h-4 w-4" />
+                  <span dir="ltr">{profile.phone}</span>
+                </a>
+              </div>
+            )}
+          </div>
         </SheetContent>
       </Sheet>
 
       <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
-        <SheetContent side="left" dir="rtl" style={headerPalette} className="w-[90vw] overflow-y-auto bg-[var(--header-cream)] text-[var(--header-burgundy)] sm:max-w-sm">
-          <SheetHeader className="mt-6 text-right"><SheetTitle>تصفية المنتجات</SheetTitle><SheetDescription>اختر القسم والماركة والسعر والتوفر من بيانات المتجر الحالية.</SheetDescription></SheetHeader>
-          <form onSubmit={submitSearch} className="mt-6 grid gap-5">
-            <label className="grid gap-2 text-sm font-bold">القسم<select value={filters.category ?? ""} onChange={(event) => setFilters((previous) => ({ ...previous, category: event.target.value }))} className="w-full rounded-xl border bg-card p-3"><option value="">جميع الأقسام</option>{catalog.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
-            <label className="grid gap-2 text-sm font-bold">الماركة<select value={filters.brand ?? ""} onChange={(event) => setFilters((previous) => ({ ...previous, brand: event.target.value }))} className="w-full rounded-xl border bg-card p-3"><option value="">جميع الماركات</option>{catalog.brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>
-            <p className="text-sm">الأسعار بعملة {selectedCurrency?.label ?? currency}</p>
-            <label className="grid gap-2 text-sm font-bold">السعر من<input type="number" min="0" step="any" value={filters.min ?? ""} onChange={(event) => setFilters((previous) => ({ ...previous, min: event.target.value }))} className="w-full rounded-xl border bg-card p-3" /></label>
-            <label className="grid gap-2 text-sm font-bold">السعر إلى<input type="number" min={filters.min || "0"} step="any" value={filters.max ?? ""} onChange={(event) => setFilters((previous) => ({ ...previous, max: event.target.value }))} className="w-full rounded-xl border bg-card p-3" /></label>
-            <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={filters.available ?? false} onChange={(event) => setFilters((previous) => ({ ...previous, available: event.target.checked }))} className="h-4 w-4 accent-[var(--header-turquoise)]" />المتوفر فقط</label>
-            <p role="status" className="text-sm">{results.length} نتيجة مطابقة</p>
-            <Button variant="unstyled" size="unstyled" type="submit" className="rounded-full bg-[var(--header-turquoise)] p-3 font-bold text-[var(--header-white)]">تطبيق الفلاتر</Button>
-            <Button variant="unstyled" size="unstyled" type="button" onClick={() => setFilters({})} className="rounded-full border border-[var(--header-gold)] p-3 font-bold">مسح الفلاتر</Button>
-          </form>
+        <SheetContent side="bottom" className="max-h-[85vh] rounded-t-3xl bg-white p-6 overflow-y-auto">
+          <SheetHeader className="text-right">
+            <SheetTitle className="text-base font-bold text-[var(--header-burgundy)]">فلاتر البحث</SheetTitle>
+            <SheetDescription className="text-xs text-muted-foreground">خصص بحثك حسب القسم والماركة وتوفر المنتج</SheetDescription>
+          </SheetHeader>
+          <div className="mt-4 space-y-4">
+            <div>
+              <label className="text-xs font-semibold text-foreground">القسم</label>
+              <select
+                value={filters.category || ""}
+                onChange={(e) => setFilters({ ...filters, category: e.target.value || undefined })}
+                className="mt-1 w-full rounded-xl border border-border p-2 text-sm outline-hidden focus:border-[var(--header-turquoise)] bg-white"
+              >
+                <option value="">جميع الأقسام</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.name}>{c.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-foreground">الماركة</label>
+              <select
+                value={filters.brand || ""}
+                onChange={(e) => setFilters({ ...filters, brand: e.target.value || undefined })}
+                className="mt-1 w-full rounded-xl border border-border p-2 text-sm outline-hidden focus:border-[var(--header-turquoise)] bg-white"
+              >
+                <option value="">جميع الماركات</option>
+                {catalog?.brands?.map((b) => (
+                  <option key={b.id} value={b.name}>{b.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex gap-2 pt-2">
+              <Button
+                type="button"
+                onClick={() => {
+                  setFiltersOpen(false);
+                  onSearch(query, filters);
+                }}
+                className="flex-1 rounded-xl bg-[var(--header-turquoise)] font-bold text-white hover:brightness-95"
+              >
+                تطبيق الفلاتر
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setFilters({});
+                  setFiltersOpen(false);
+                  onSearch(query, {});
+                }}
+                className="rounded-xl"
+              >
+                إعادة ضبط
+              </Button>
+            </div>
+          </div>
         </SheetContent>
       </Sheet>
     </header>
