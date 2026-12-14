@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useMemo, useState, useEffect } from "react";
 import {
   Heart,
   Share2,
@@ -11,7 +11,6 @@ import {
   FlaskConical,
   Sparkles,
   ShoppingBag,
-  Check,
 } from "lucide-react";
 import { Link } from "@/store/components/Link";
 import { useShop } from "@/store/context/ShopContext";
@@ -32,48 +31,27 @@ export function ProductPage({ product }: { product: Product }) {
     profile,
   } = useShop();
 
-  // خيارات المنتج (الحجم واللون)
-  const variants = useMemo(() => availableVariants(product), [product]);
-  const hasVariants = variants.length > 0;
+  // خيارات المنتج المتاحة (الحجم واللون) وفق تعريفات المتجر الرسمية
+  const sizeVariants = useMemo(() => availableVariants(product, "size"), [product]);
+  const colorVariants = useMemo(() => availableVariants(product, "color"), [product]);
 
-  const sizeOptions = useMemo(() => {
-    const list: string[] = [];
-    for (const v of variants) {
-      if (v.size && !list.includes(v.size)) list.push(v.size);
-    }
-    return list;
-  }, [variants]);
+  const [selectedSize, setSelectedSize] = useState<string | undefined>(() => sizeVariants[0]?.id);
+  const [selectedColor, setSelectedColor] = useState<string | undefined>(() => colorVariants[0]?.id);
 
-  const colorOptions = useMemo(() => {
-    const list: Array<{ name: string; colorCode?: string; image?: string }> = [];
-    for (const v of variants) {
-      if (v.color && !list.some((c) => c.name === v.color)) {
-        list.push({
-          name: v.color,
-          colorCode: v.color_code || undefined,
-          image: v.color_image || v.image || undefined,
-        });
-      }
-    }
-    return list;
-  }, [variants]);
-
-  const [selectedSize, setSelectedSize] = useState<string | null>(null);
-  const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"desc" | "ingredients" | "usage" | "reviews">("desc");
 
-  // التحديد التلقائي للخيار الأول عند التحميل
+  // التحديد التلقائي للخيار الأول
   useEffect(() => {
-    if (sizeOptions.length > 0 && !selectedSize) {
-      setSelectedSize(sizeOptions[0] ?? null);
+    if (sizeVariants.length > 0 && !selectedSize) {
+      setSelectedSize(sizeVariants[0]?.id);
     }
-    if (colorOptions.length > 0 && !selectedColor) {
-      setSelectedColor(colorOptions[0]?.name ?? null);
+    if (colorVariants.length > 0 && !selectedColor) {
+      setSelectedColor(colorVariants[0]?.id);
     }
-  }, [sizeOptions, colorOptions, selectedSize, selectedColor]);
+  }, [sizeVariants, colorVariants, selectedSize, selectedColor]);
 
   // إغلاق نافذة التكبير بالزر Escape
   useEffect(() => {
@@ -86,22 +64,18 @@ export function ProductPage({ product }: { product: Product }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isZoomOpen]);
 
-  const chosen = useMemo(
-    () => findVariant(product, selectedSize, selectedColor),
-    [product, selectedSize, selectedColor]
-  );
+  const variantId = [selectedSize, selectedColor].filter(Boolean).join("|") || undefined;
+  const chosen = findVariant(product, variantId);
 
-  const variantId = chosen?.id;
+  // السعر والخصم والتوفير
   const unitPrice = effectivePrice(product, variantId);
-  const oldPrice = product.compare_at_price && product.compare_at_price > unitPrice ? product.compare_at_price : null;
+  const oldPrice = product.oldPrice && product.oldPrice > unitPrice ? product.oldPrice : undefined;
   const discountPercent = oldPrice ? Math.round(((oldPrice - unitPrice) / oldPrice) * 100) : 0;
   const savings = oldPrice ? oldPrice - unitPrice : 0;
 
   // فحص المخزون والتوفر
-  const stockCount = chosen ? (chosen.stock ?? 0) : (product.stock ?? 0);
-  const isAvailable = stockCount > 0;
-  const optionsReady = sizeOptions.length === 0 || selectedSize !== null;
-  const colorsReady = colorOptions.length === 0 || selectedColor !== null;
+  const stockCount = chosen ? chosen.stock : (product.stock ?? 99);
+  const isAvailable = product.inStock && stockCount > 0;
 
   // معرض الصور
   const galleryImages = useMemo(() => {
@@ -113,10 +87,9 @@ export function ProductPage({ product }: { product: Product }) {
         if (img && !list.includes(img)) list.push(img);
       }
     }
-    return list;
-  }, [product, chosen]);
+    return list.length > 0 ? list : (profile.logoUrl ? [profile.logoUrl] : []);
+  }, [product, chosen, profile.logoUrl]);
 
-  // إذا تغير الخيار ولديه صورة خاصة، انتقل إليها
   useEffect(() => {
     if (chosen?.image) {
       const idx = galleryImages.indexOf(chosen.image);
@@ -124,11 +97,11 @@ export function ProductPage({ product }: { product: Product }) {
     }
   }, [chosen, galleryImages]);
 
-  // بيانات التصنيف والماركة
+  // القسم والماركة والمفضلة
   const categoryName = useMemo(() => {
-    if (!product.category_id) return null;
-    return categories.find((c) => c.id === product.category_id)?.name ?? null;
-  }, [product.category_id, categories]);
+    if (!product.category) return null;
+    return categories.find((c) => c.id === product.category)?.name ?? null;
+  }, [product.category, categories]);
 
   const brandName = product.brand || null;
   const isFav = isFavorite(product.id);
@@ -140,7 +113,7 @@ export function ProductPage({ product }: { product: Product }) {
       if (navigator.share) {
         await navigator.share({
           title: product.name,
-          text: product.short_description || product.name,
+          text: product.description || product.name,
           url,
         });
       } else {
@@ -174,7 +147,7 @@ export function ProductPage({ product }: { product: Product }) {
 
   // إضافة للسلة
   const handleAddToCart = () => {
-    if (!isAvailable || !optionsReady || !colorsReady) return;
+    if (!isAvailable) return;
     addToCart(product.id, quantity, variantId);
     showToast(`تمت إضافة ${quantity} إلى السلة ✓`);
   };
@@ -189,13 +162,13 @@ export function ProductPage({ product }: { product: Product }) {
 
   return (
     <div className="pd-page" dir="rtl">
-      {/* شريط مسار التنقل (Breadcrumb) */}
+      {/* شريط مسار التنقل */}
       <nav className="pd-breadcrumb" aria-label="مسار التنقل">
         <Link to="/">الرئيسية</Link>
         <span>/</span>
         {categoryName && (
           <>
-            <Link to={`/category/${product.category_id}`}>{categoryName}</Link>
+            <Link to={`/category/${product.category}`}>{categoryName}</Link>
             <span>/</span>
           </>
         )}
@@ -262,7 +235,7 @@ export function ProductPage({ product }: { product: Product }) {
             <div className="pd-badges">
               {categoryName && <span className="pd-badge category">{categoryName}</span>}
               {brandName && <span className="pd-badge brand">{brandName}</span>}
-              {product.is_featured && <span className="pd-badge new">مميز</span>}
+              {product.isFeatured && <span className="pd-badge new">مميز</span>}
             </div>
 
             {/* العنوان وأزرار المشاركة والمفضلة */}
@@ -314,23 +287,22 @@ export function ProductPage({ product }: { product: Product }) {
             </div>
 
             {/* خيارات الحجم إن وجدت */}
-            {sizeOptions.length > 0 && (
+            {sizeVariants.length > 0 && (
               <div className="pd-variant-group">
                 <div className="pd-variant-label">الحجم / السعة:</div>
                 <div className="pd-variant-chips">
-                  {sizeOptions.map((sz) => {
-                    const match = variants.find((v) => v.size === sz);
-                    const isActive = selectedSize === sz;
+                  {sizeVariants.map((v) => {
+                    const isActive = selectedSize === v.id;
                     return (
                       <button
-                        key={sz}
+                        key={v.id}
                         type="button"
                         className={`pd-chip ${isActive ? "active" : ""}`}
-                        onClick={() => setSelectedSize(sz)}
+                        onClick={() => setSelectedSize(v.id)}
                       >
-                        <span>{sz}</span>
-                        {match?.price && match.price !== product.price && (
-                          <span className="pd-chip-price">({formatPrice(match.price)})</span>
+                        <span>{v.label}</span>
+                        {v.price && v.price !== product.price && (
+                          <span className="pd-chip-price">({formatPrice(v.price)})</span>
                         )}
                       </button>
                     );
@@ -340,28 +312,28 @@ export function ProductPage({ product }: { product: Product }) {
             )}
 
             {/* خيارات اللون إن وجدت */}
-            {colorOptions.length > 0 && (
+            {colorVariants.length > 0 && (
               <div className="pd-variant-group">
                 <div className="pd-variant-label">اللون:</div>
                 <div className="pd-variant-chips">
-                  {colorOptions.map((col) => {
-                    const isActive = selectedColor === col.name;
+                  {colorVariants.map((v) => {
+                    const isActive = selectedColor === v.id;
                     return (
                       <button
-                        key={col.name}
+                        key={v.id}
                         type="button"
                         className={`pd-chip-color ${isActive ? "active" : ""}`}
-                        onClick={() => setSelectedColor(col.name)}
+                        onClick={() => setSelectedColor(v.id)}
                       >
-                        {col.image ? (
-                          <img src={col.image} alt={col.name} className="pd-color-swatch-img" />
-                        ) : col.colorCode ? (
+                        {v.image ? (
+                          <img src={v.image} alt={v.label} className="pd-color-swatch-img" />
+                        ) : v.colorHex ? (
                           <span
                             className="pd-color-swatch"
-                            style={{ backgroundColor: col.colorCode }}
+                            style={{ backgroundColor: v.colorHex }}
                           />
                         ) : null}
-                        <span>{col.name}</span>
+                        <span>{v.label}</span>
                       </button>
                     );
                   })}
@@ -501,7 +473,7 @@ export function ProductPage({ product }: { product: Product }) {
             {activeTab === "desc" && (
               <div className="pd-tab-panel">
                 <div className="pd-text-content">
-                  {product.description || product.short_description || "لا يوجد وصف متاح لهذا المنتج حالياً."}
+                  {product.description || "لا يوجد وصف متاح لهذا المنتج حالياً."}
                 </div>
               </div>
             )}
@@ -527,7 +499,7 @@ export function ProductPage({ product }: { product: Product }) {
         </div>
       </div>
 
-      {/* نافذة التكبير للصور (Zoom Modal) */}
+      {/* نافذة التكبير للصور */}
       {isZoomOpen && (
         <div
           className="pd-zoom-modal"
