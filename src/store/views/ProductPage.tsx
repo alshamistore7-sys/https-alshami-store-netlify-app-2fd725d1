@@ -19,7 +19,7 @@ import { StoreReviews } from "@/store/components/StoreReviews";
 import { availableVariants, effectivePrice, findVariant } from "@/store/lib/variants";
 import type { Product } from "@/store/types";
 import { productUrl } from "@/store/lib/product-sharing";
-import { normalizeWhatsApp } from "@/components/whatsapp";
+import { getWhatsAppLink } from "@/components/whatsapp";
 
 export function ProductPage({ product }: { product: Product }) {
   const {
@@ -33,62 +33,47 @@ export function ProductPage({ product }: { product: Product }) {
   } = useShop();
 
   // خيارات المنتج (الحجم واللون)
-  const sizeVariants = useMemo(() => availableVariants(product, "size"), [product]);
-  const colorVariants = useMemo(() => availableVariants(product, "color"), [product]);
-  const [selectedSize, setSelectedSize] = useState<string | undefined>(sizeVariants[0]?.id);
-  const [selectedColor, setSelectedColor] = useState<string | undefined>(colorVariants[0]?.id);
-  const variantId = [selectedSize, selectedColor].filter(Boolean).join("|") || undefined;
-  const chosen = findVariant(product, variantId);
+  const variants = useMemo(() => availableVariants(product), [product]);
+  const hasVariants = variants.length > 0;
 
-  // السعر والحسابات
-  const unitPrice = effectivePrice(product, variantId);
-  const oldPrice = product.oldPrice && product.oldPrice > unitPrice ? product.oldPrice : undefined;
-  const discountPercent = oldPrice ? Math.round(((oldPrice - unitPrice) / oldPrice) * 100) : 0;
-  const savingAmount = oldPrice ? oldPrice - unitPrice : 0;
-
-  // معرض الصور
-  const variantImage = chosen?.image;
-  const galleryImages = useMemo(() => {
-    if (variantImage) {
-      return [variantImage, ...product.images.filter((i) => i !== variantImage)];
+  const sizeOptions = useMemo(() => {
+    const list: string[] = [];
+    for (const v of variants) {
+      if (v.size && !list.includes(v.size)) list.push(v.size);
     }
-    return product.images.length > 0 ? product.images : [profile.logoUrl];
-  }, [variantImage, product.images, profile.logoUrl]);
+    return list;
+  }, [variants]);
 
-  const [activeImage, setActiveImage] = useState(0);
+  const colorOptions = useMemo(() => {
+    const list: Array<{ name: string; colorCode?: string; image?: string }> = [];
+    for (const v of variants) {
+      if (v.color && !list.some((c) => c.name === v.color)) {
+        list.push({
+          name: v.color,
+          colorCode: v.color_code || undefined,
+          image: v.color_image || v.image || undefined,
+        });
+      }
+    }
+    return list;
+  }, [variants]);
+
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
+  const [activeImage, setActiveImage] = useState(0);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"description" | "ingredients" | "usage">("description");
+  const [activeTab, setActiveTab] = useState<"desc" | "ingredients" | "usage" | "reviews">("desc");
 
-  // المخزون والجاهزية
-  const category = categories.find((c) => c.id === product.category);
-  const fav = isFavorite(product.id);
-  const optionsReady =
-    !(product.variants ?? []).some((v) => v.type === "size") || Boolean(selectedSize);
-  const colorsReady =
-    !(product.variants ?? []).some((v) => v.type === "color") || Boolean(selectedColor);
-  const maxStock = Math.min(99, product.stock ?? 0, chosen?.stock ?? product.stock ?? 0);
-  const isAvailable = Boolean(product.inStock && maxStock > 0);
-
-  // إعادة ضبط الصورة والكمية عند تغير الخيار
-  const pickVariant = (id: string) => {
-    if (colorVariants.some((v) => v.id === id)) {
-      setSelectedColor(id);
-      setActiveImage(0);
-    } else {
-      setSelectedSize(id);
-      setActiveImage(0);
+  // التحديد التلقائي للخيار الأول عند التحميل
+  useEffect(() => {
+    if (sizeOptions.length > 0 && !selectedSize) {
+      setSelectedSize(sizeOptions[0] ?? null);
     }
-  };
-
-  const handleQuantityChange = (delta: number) => {
-    setQuantity((prev) => {
-      const next = prev + delta;
-      if (next < 1) return 1;
-      if (maxStock > 0 && next > maxStock) return maxStock;
-      return next;
-    });
-  };
+    if (colorOptions.length > 0 && !selectedColor) {
+      setSelectedColor(colorOptions[0]?.name ?? null);
+    }
+  }, [sizeOptions, colorOptions, selectedSize, selectedColor]);
 
   // إغلاق نافذة التكبير بالزر Escape
   useEffect(() => {
@@ -96,51 +81,71 @@ export function ProductPage({ product }: { product: Product }) {
       if (e.key === "Escape") setIsZoomOpen(false);
     };
     if (isZoomOpen) {
-      document.body.style.overflow = "hidden";
       window.addEventListener("keydown", handleKeyDown);
-    } else {
-      document.body.style.overflow = "";
     }
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isZoomOpen]);
 
-  // المشاركة ونسخ الرابط
+  const chosen = useMemo(
+    () => findVariant(product, selectedSize, selectedColor),
+    [product, selectedSize, selectedColor]
+  );
+
+  const variantId = chosen?.id;
+  const unitPrice = effectivePrice(product, variantId);
+  const oldPrice = product.compare_at_price && product.compare_at_price > unitPrice ? product.compare_at_price : null;
+  const discountPercent = oldPrice ? Math.round(((oldPrice - unitPrice) / oldPrice) * 100) : 0;
+  const savings = oldPrice ? oldPrice - unitPrice : 0;
+
+  // فحص المخزون والتوفر
+  const stockCount = chosen ? (chosen.stock ?? 0) : (product.stock ?? 0);
+  const isAvailable = stockCount > 0;
+  const optionsReady = sizeOptions.length === 0 || selectedSize !== null;
+  const colorsReady = colorOptions.length === 0 || selectedColor !== null;
+
+  // معرض الصور
+  const galleryImages = useMemo(() => {
+    const list: string[] = [];
+    if (chosen?.image) list.push(chosen.image);
+    if (product.image && !list.includes(product.image)) list.push(product.image);
+    if (Array.isArray(product.images)) {
+      for (const img of product.images) {
+        if (img && !list.includes(img)) list.push(img);
+      }
+    }
+    return list;
+  }, [product, chosen]);
+
+  // إذا تغير الخيار ولديه صورة خاصة، انتقل إليها
+  useEffect(() => {
+    if (chosen?.image) {
+      const idx = galleryImages.indexOf(chosen.image);
+      if (idx !== -1) setActiveImage(idx);
+    }
+  }, [chosen, galleryImages]);
+
+  // بيانات التصنيف والماركة
+  const categoryName = useMemo(() => {
+    if (!product.category_id) return null;
+    return categories.find((c) => c.id === product.category_id)?.name ?? null;
+  }, [product.category_id, categories]);
+
+  const brandName = product.brand || null;
+  const isFav = isFavorite(product.id);
+
+  // مشاركة رابط المنتج
   const handleShare = async () => {
     const url = typeof window !== "undefined" ? productUrl(window.location.origin, product.id) : "";
-    const shareData = {
-      title: product.name,
-      text: `شاهد ${product.name} في الشامي ستور`,
-      url,
-    };
-    if (typeof navigator !== "undefined" && navigator.share) {
-      try {
-        await navigator.share(shareData);
-      } catch (err: unknown) {
-        if (err instanceof Error && err.name !== "AbortError") {
-          await fallbackCopy(url);
-        }
-      }
-    } else {
-      await fallbackCopy(url);
-    }
-  };
-
-  const fallbackCopy = async (url: string) => {
     try {
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(url);
-        showToast("تم نسخ رابط المنتج ✓");
+      if (navigator.share) {
+        await navigator.share({
+          title: product.name,
+          text: product.short_description || product.name,
+          url,
+        });
       } else {
-        const ta = document.createElement("textarea");
-        ta.value = url;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-        showToast("تم نسخ رابط المنتج ✓");
+        await navigator.clipboard.writeText(url);
+        showToast("تم نسخ رابط المنتج إلى الحافظة ✓");
       }
     } catch {
       showToast("تعذر نسخ الرابط");
@@ -150,7 +155,6 @@ export function ProductPage({ product }: { product: Product }) {
   // رابط واتساب للطلب المباشر
   const handleWhatsAppOrder = () => {
     const url = typeof window !== "undefined" ? productUrl(window.location.origin, product.id) : "";
-    const waNumber = normalizeWhatsApp(profile.whatsapp) || normalizeWhatsApp(profile.phone);
     const totalPrice = unitPrice * quantity;
 
     let msg = "مرحباً، أرغب بطلب المنتج التالي:\n\n";
@@ -163,7 +167,8 @@ export function ProductPage({ product }: { product: Product }) {
     msg += `💵 الإجمالي: ${formatPrice(totalPrice)}\n`;
     msg += `🔗 رابط المنتج: ${url}`;
 
-    const waLink = `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`;
+    const rawPhone = profile.whatsapp || profile.phone;
+    const waLink = getWhatsAppLink(rawPhone, msg) || `https://wa.me/?text=${encodeURIComponent(msg)}`;
     window.open(waLink, "_blank", "noopener,noreferrer");
   };
 
@@ -174,241 +179,247 @@ export function ProductPage({ product }: { product: Product }) {
     showToast(`تمت إضافة ${quantity} إلى السلة ✓`);
   };
 
+  const handleQtyMinus = () => {
+    if (quantity > 1) setQuantity((q) => q - 1);
+  };
+
+  const handleQtyPlus = () => {
+    if (quantity < stockCount) setQuantity((q) => q + 1);
+  };
+
   return (
-    <div className="pd-page">
-      {/* مسار التنقل (Breadcrumb) */}
+    <div className="pd-page" dir="rtl">
+      {/* شريط مسار التنقل (Breadcrumb) */}
       <nav className="pd-breadcrumb" aria-label="مسار التنقل">
         <Link to="/">الرئيسية</Link>
         <span>/</span>
-        {category && (
+        {categoryName && (
           <>
-            <Link to={`/category/${product.category}`}>{category.name}</Link>
+            <Link to={`/category/${product.category_id}`}>{categoryName}</Link>
             <span>/</span>
           </>
         )}
         <span className="current">{product.name}</span>
       </nav>
 
-      <main className="pd-container">
+      <div className="pd-container">
         <div className="pd-layout">
-          {/* قسم معرض الصور */}
-          <section className="pd-gallery">
+          {/* قسم المعرض والصور */}
+          <div className="pd-gallery">
             <div
               className="pd-main-image-wrap"
               onClick={() => setIsZoomOpen(true)}
               role="button"
               tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") setIsZoomOpen(true);
-              }}
-              aria-label="تكبير الصورة"
+              aria-label="تكبير صورة المنتج"
+              onKeyDown={(e) => e.key === "Enter" && setIsZoomOpen(true)}
             >
-              <button
-                type="button"
-                className="pd-zoom-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsZoomOpen(true);
-                }}
-                aria-label="تكبير"
-              >
-                <ZoomIn size={18} />
-              </button>
-
-              <div className="pd-image-counter">
-                <span>{activeImage + 1}</span> / <span>{galleryImages.length}</span>
-              </div>
-
               <img
                 src={galleryImages[activeImage] ?? profile.logoUrl}
                 alt={product.name}
                 className="pd-main-image"
+                loading="eager"
               />
+              <button
+                type="button"
+                className="pd-zoom-btn"
+                title="تكبير الصورة"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsZoomOpen(true);
+                }}
+              >
+                <ZoomIn size={18} />
+              </button>
+              {galleryImages.length > 1 && (
+                <div className="pd-image-counter">
+                  <span>{activeImage + 1}</span> / <span>{galleryImages.length}</span>
+                </div>
+              )}
             </div>
 
+            {/* الصور المصغرة */}
             {galleryImages.length > 1 && (
               <div className="pd-thumbnails">
-                {galleryImages.map((src, idx) => (
+                {galleryImages.map((img, idx) => (
                   <button
-                    key={src + idx}
+                    key={idx}
                     type="button"
-                    onClick={() => setActiveImage(idx)}
                     className={`pd-thumb ${idx === activeImage ? "active" : ""}`}
-                    aria-label={`صورة ${idx + 1}`}
+                    onClick={() => setActiveImage(idx)}
+                    title={`صورة ${idx + 1}`}
                   >
-                    <img src={src} alt="" />
+                    <img src={img} alt={`${product.name} - ${idx + 1}`} loading="lazy" />
                   </button>
                 ))}
               </div>
             )}
-          </section>
+          </div>
 
-          {/* قسم معلومات المنتج والخيارات والشراء */}
-          <section className="pd-info">
-            {/* الشارات (القسم والماركة) */}
+          {/* قسم تفاصيل المنتج والطلب */}
+          <div className="pd-info">
+            {/* الشارات العلوية */}
             <div className="pd-badges">
-              {category && <span className="pd-badge category">{category.name}</span>}
-              {product.brand && (
-                <span className="pd-badge brand">
-                  <Sparkles size={14} className="pd-brand-logo" />
-                  {product.brand}
-                </span>
-              )}
-              {product.isNew && <span className="pd-badge new">وصل حديثاً</span>}
+              {categoryName && <span className="pd-badge category">{categoryName}</span>}
+              {brandName && <span className="pd-badge brand">{brandName}</span>}
+              {product.is_featured && <span className="pd-badge new">مميز</span>}
             </div>
 
-            {/* العنوان وزر المشاركة والمفضلة */}
+            {/* العنوان وأزرار المشاركة والمفضلة */}
             <div className="pd-title-row">
               <h1 className="pd-title">{product.name}</h1>
               <div className="pd-title-actions">
                 <button
                   type="button"
-                  className="pd-action-icon-btn"
-                  onClick={handleShare}
-                  aria-label="مشاركة المنتج"
-                  title="مشاركة المنتج"
+                  className={`pd-action-icon-btn ${isFav ? "active-fav" : ""}`}
+                  onClick={() => toggleFavorite(product.id)}
+                  title={isFav ? "إزالة من المفضلة" : "إضافة للمفضلة"}
                 >
-                  <Share2 size={18} />
+                  <Heart size={20} fill={isFav ? "currentColor" : "none"} />
                 </button>
                 <button
                   type="button"
-                  className={`pd-action-icon-btn ${fav ? "active-fav" : ""}`}
-                  onClick={() => {
-                    toggleFavorite(product.id);
-                    showToast(fav ? "تمت الإزالة من المفضلة" : "أُضيف إلى المفضلة");
-                  }}
-                  aria-label={fav ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}
-                  title={fav ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}
+                  className="pd-action-icon-btn"
+                  onClick={handleShare}
+                  title="مشاركة المنتج"
                 >
-                  <Heart size={18} className={fav ? "fill-current" : ""} />
+                  <Share2 size={20} />
                 </button>
               </div>
             </div>
 
-            {/* صندوق السعر والتوفير */}
+            {/* صندوق السعر والخصم */}
             <div className="pd-pricing-box">
               <div className="pd-price-row">
-                <span className="pd-current-price">{formatPrice(unitPrice)}</span>
+                <div className="pd-current-price">{formatPrice(unitPrice)}</div>
                 {oldPrice && (
                   <>
-                    <span className="pd-old-price">{formatPrice(oldPrice)}</span>
-                    <span className="pd-discount-badge">-{discountPercent}%</span>
+                    <div className="pd-old-price">{formatPrice(oldPrice)}</div>
+                    <div className="pd-discount-badge">{discountPercent}% خصم</div>
                   </>
                 )}
               </div>
-
-              {oldPrice && savingAmount > 0 && (
+              {savings > 0 && (
                 <div className="pd-saving-row">
-                  <Check size={16} />
-                  <span>توفير {formatPrice(savingAmount)}</span>
+                  <span>وفرت:</span>
+                  <span>{formatPrice(savings)}</span>
                 </div>
               )}
-
-              <div className="pd-total-row">
-                <span className="pd-total-label">الإجمالي</span>
-                <span className="pd-total-value">{formatPrice(unitPrice * quantity)}</span>
-              </div>
+              {quantity > 1 && (
+                <div className="pd-total-row">
+                  <span className="pd-total-label">إجمالي الكمية ({quantity}):</span>
+                  <span className="pd-total-value">{formatPrice(unitPrice * quantity)}</span>
+                </div>
+              )}
             </div>
 
             {/* خيارات الحجم إن وجدت */}
-            {sizeVariants.length > 0 && (
+            {sizeOptions.length > 0 && (
               <div className="pd-variant-group">
-                <span className="pd-variant-label">اختر الحجم:</span>
+                <div className="pd-variant-label">الحجم / السعة:</div>
                 <div className="pd-variant-chips">
-                  {sizeVariants.map((v) => (
-                    <button
-                      key={v.id}
-                      type="button"
-                      onClick={() => pickVariant(v.id)}
-                      className={`pd-chip ${selectedSize === v.id ? "active" : ""}`}
-                    >
-                      {v.label}
-                      {v.price !== undefined && v.price !== product.price && (
-                        <span className="pd-chip-price">({formatPrice(v.price)})</span>
-                      )}
-                    </button>
-                  ))}
+                  {sizeOptions.map((sz) => {
+                    const match = variants.find((v) => v.size === sz);
+                    const isActive = selectedSize === sz;
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        className={`pd-chip ${isActive ? "active" : ""}`}
+                        onClick={() => setSelectedSize(sz)}
+                      >
+                        <span>{sz}</span>
+                        {match?.price && match.price !== product.price && (
+                          <span className="pd-chip-price">({formatPrice(match.price)})</span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
 
             {/* خيارات اللون إن وجدت */}
-            {colorVariants.length > 0 && (
+            {colorOptions.length > 0 && (
               <div className="pd-variant-group">
-                <span className="pd-variant-label">اختر اللون:</span>
+                <div className="pd-variant-label">اللون:</div>
                 <div className="pd-variant-chips">
-                  {colorVariants.map((v) => (
-                    <button
-                      key={v.id}
-                      type="button"
-                      onClick={() => pickVariant(v.id)}
-                      className={`pd-chip-color ${selectedColor === v.id ? "active" : ""}`}
-                      aria-label={v.label}
-                    >
-                      {v.image ? (
-                        <img src={v.image} alt="" className="pd-color-swatch-img" />
-                      ) : (
-                        <span
-                          className="pd-color-swatch"
-                          style={{ backgroundColor: v.colorHex || "#ccc" }}
-                        />
-                      )}
-                      <span>{v.label}</span>
-                    </button>
-                  ))}
+                  {colorOptions.map((col) => {
+                    const isActive = selectedColor === col.name;
+                    return (
+                      <button
+                        key={col.name}
+                        type="button"
+                        className={`pd-chip-color ${isActive ? "active" : ""}`}
+                        onClick={() => setSelectedColor(col.name)}
+                      >
+                        {col.image ? (
+                          <img src={col.image} alt={col.name} className="pd-color-swatch-img" />
+                        ) : col.colorCode ? (
+                          <span
+                            className="pd-color-swatch"
+                            style={{ backgroundColor: col.colorCode }}
+                          />
+                        ) : null}
+                        <span>{col.name}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
 
-            {/* مؤشر حالة التوفر في المخزون (نص فقط دون فضح عدد القطع) */}
+            {/* مؤشر حالة التوفر */}
             <div className="pd-stock-row">
-              <span className={`pd-stock-indicator ${isAvailable ? "in-stock" : "out-stock"}`} />
+              <span
+                className={`pd-stock-indicator ${isAvailable ? "in-stock" : "out-stock"}`}
+              />
               <span className={`pd-stock-text ${isAvailable ? "" : "out"}`}>
-                {isAvailable ? "متوفر" : "غير متوفر"}
+                {isAvailable ? "متوفر في المخزن" : "غير متوفر حالياً"}
               </span>
             </div>
 
-            {/* صف الأزرار التفاعلي: أضف للسلة والعداد + زر واتساب */}
+            {/* صف أزرار الشراء المشترك: السلة + العداد + زر واتساب */}
             <div className="pd-actions-row">
               <div className="pd-split-cart-btn">
                 <button
                   type="button"
                   className="pd-split-add"
-                  disabled={!isAvailable || !optionsReady || !colorsReady}
+                  disabled={!isAvailable}
                   onClick={handleAddToCart}
                 >
                   <ShoppingBag size={18} />
-                  <span>{isAvailable ? "أضف للسلة" : "نفدت الكمية"}</span>
+                  <span>إضافة للسلة</span>
                 </button>
                 <div className="pd-split-qty">
                   <button
                     type="button"
                     className="pd-split-qty-btn"
-                    disabled={quantity <= 1 || !isAvailable}
-                    onClick={() => handleQuantityChange(-1)}
-                    aria-label="تقليل"
+                    disabled={!isAvailable || quantity <= 1}
+                    onClick={handleQtyMinus}
+                    title="تقليل الكمية"
                   >
-                    −
+                    -
                   </button>
                   <input
-                    type="number"
+                    type="text"
                     className="pd-split-qty-input"
                     value={quantity}
                     readOnly
-                    aria-label="الكمية"
                   />
                   <button
                     type="button"
                     className="pd-split-qty-btn"
-                    disabled={quantity >= maxStock || !isAvailable}
-                    onClick={() => handleQuantityChange(1)}
-                    aria-label="زيادة"
+                    disabled={!isAvailable || quantity >= stockCount}
+                    onClick={handleQtyPlus}
+                    title="زيادة الكمية"
                   >
                     +
                   </button>
                 </div>
               </div>
 
+              {/* زر واتساب للطلب السريع */}
               <button
                 type="button"
                 className="pd-btn-whatsapp"
@@ -416,10 +427,15 @@ export function ProductPage({ product }: { product: Product }) {
                 onClick={handleWhatsAppOrder}
                 title="طلب مباشر عبر واتساب"
               >
-                <svg viewBox="0 0 24 24" fill="currentColor" className="pd-wa-icon">
-                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+                <svg
+                  className="pd-wa-icon"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.04 14.69 2 12.04 2ZM12.05 20.16C10.57 20.16 9.12 19.76 7.85 19.01L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 14.99 3.81 13.47 3.81 11.91C3.81 7.37 7.5 3.68 12.05 3.68C14.25 3.68 16.32 4.54 17.88 6.1C19.44 7.66 20.29 9.72 20.29 11.92C20.28 16.46 16.59 20.16 12.05 20.16ZM16.57 14.37C16.32 14.25 15.1 13.65 14.88 13.57C14.65 13.49 14.49 13.45 14.32 13.7C14.16 13.95 13.69 14.5 13.54 14.67C13.4 14.83 13.25 14.85 13 14.73C12.75 14.61 11.95 14.35 11 13.51C10.26 12.85 9.76 12.04 9.61 11.79C9.47 11.54 9.6 11.4 9.72 11.28C9.83 11.17 9.97 10.99 10.1 10.84C10.22 10.7 10.26 10.59 10.35 10.43C10.43 10.26 10.39 10.12 10.33 10C10.26 9.88 9.77 8.67 9.57 8.17C9.37 7.68 9.16 7.75 9.01 7.74H8.53C8.36 7.74 8.09 7.8 7.87 8.05C7.64 8.3 7 8.9 7 10.12C7 11.34 7.89 12.52 8.01 12.68C8.14 12.85 9.76 15.35 12.24 16.42C12.83 16.68 13.29 16.83 13.65 16.94C14.24 17.13 14.78 17.1 15.21 17.04C15.69 16.97 16.68 16.44 16.89 15.86C17.09 15.27 17.09 14.77 17.03 14.67C16.97 14.56 16.82 14.5 16.57 14.37Z" />
                 </svg>
-                <span>واتساب</span>
+                <span>طلب سريع</span>
               </button>
             </div>
 
@@ -427,106 +443,105 @@ export function ProductPage({ product }: { product: Product }) {
             <div className="pd-trust-badges">
               <div className="pd-trust-item">
                 <Truck size={22} />
-                <span>شحن سريع</span>
+                <span>توصيل سريع وموثوق</span>
               </div>
               <div className="pd-trust-item">
                 <ShieldCheck size={22} />
-                <span>أصلي 100%</span>
+                <span>منتجات أصلية 100%</span>
               </div>
               <div className="pd-trust-item">
                 <CreditCard size={22} />
-                <span>دفع آمن</span>
+                <span>دفع آمن عند الاستلام</span>
               </div>
             </div>
-          </section>
+          </div>
         </div>
 
-        {/* قسم التبويبات الثلاثة: الوصف، المكونات، طريقة الاستخدام */}
-        <section className="pd-tabs-section">
+        {/* قسم التبويبات والمحتوى التفصيلي */}
+        <div className="pd-tabs-section">
           <div className="pd-tabs-header">
             <button
               type="button"
-              className={`pd-tab-btn ${activeTab === "description" ? "active" : ""}`}
-              onClick={() => setActiveTab("description")}
+              className={`pd-tab-btn ${activeTab === "desc" ? "active" : ""}`}
+              onClick={() => setActiveTab("desc")}
             >
-              <FileText size={17} />
+              <FileText size={16} />
               <span>الوصف</span>
             </button>
-            {product.ingredients?.trim() && (
+            {product.ingredients && (
               <button
                 type="button"
                 className={`pd-tab-btn ${activeTab === "ingredients" ? "active" : ""}`}
                 onClick={() => setActiveTab("ingredients")}
               >
-                <FlaskConical size={17} />
-                <span>المكونات</span>
+                <FlaskConical size={16} />
+                <span>المكونات والتركيبة</span>
               </button>
             )}
-            {product.usage?.trim() && (
+            {product.usage && (
               <button
                 type="button"
                 className={`pd-tab-btn ${activeTab === "usage" ? "active" : ""}`}
                 onClick={() => setActiveTab("usage")}
               >
-                <Sparkles size={17} />
+                <Sparkles size={16} />
                 <span>طريقة الاستخدام</span>
               </button>
             )}
+            <button
+              type="button"
+              className={`pd-tab-btn ${activeTab === "reviews" ? "active" : ""}`}
+              onClick={() => setActiveTab("reviews")}
+            >
+              <span>التقييمات</span>
+            </button>
           </div>
 
           <div className="pd-tabs-body">
-            {activeTab === "description" && (
-              <div className="pd-tab-panel active">
-                <p className="pd-text-content">{product.description}</p>
-                {product.notes.length > 0 && (
-                  <div className="pd-notes-wrap">
-                    <span className="pd-notes-label">الملاحظات العطرية:</span>
-                    <div className="pd-notes-list">
-                      {product.notes.map((n) => (
-                        <span key={n} className="pd-note-tag">
-                          {n}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
+            {activeTab === "desc" && (
+              <div className="pd-tab-panel">
+                <div className="pd-text-content">
+                  {product.description || product.short_description || "لا يوجد وصف متاح لهذا المنتج حالياً."}
+                </div>
               </div>
             )}
 
-            {activeTab === "ingredients" && product.ingredients?.trim() && (
-              <div className="pd-tab-panel active">
-                <p className="pd-text-content">{product.ingredients}</p>
+            {activeTab === "ingredients" && product.ingredients && (
+              <div className="pd-tab-panel">
+                <div className="pd-text-content">{product.ingredients}</div>
               </div>
             )}
 
-            {activeTab === "usage" && product.usage?.trim() && (
-              <div className="pd-tab-panel active">
-                <p className="pd-text-content">{product.usage}</p>
+            {activeTab === "usage" && product.usage && (
+              <div className="pd-tab-panel">
+                <div className="pd-text-content">{product.usage}</div>
+              </div>
+            )}
+
+            {activeTab === "reviews" && (
+              <div className="pd-tab-panel">
+                <StoreReviews productId={product.id} />
               </div>
             )}
           </div>
-        </section>
+        </div>
+      </div>
 
-        {/* تقييمات المنتج */}
-        <StoreReviews productId={product.id} />
-      </main>
-
-      {/* نافذة التكبير (Modal Zoom) */}
+      {/* نافذة التكبير للصور (Zoom Modal) */}
       {isZoomOpen && (
         <div
-          className="pd-zoom-modal active"
+          className="pd-zoom-modal"
           onClick={() => setIsZoomOpen(false)}
           role="dialog"
           aria-modal="true"
-          aria-label="تكبير الصورة"
         >
           <button
             type="button"
             className="pd-close-zoom"
             onClick={() => setIsZoomOpen(false)}
-            aria-label="إغلاق التكبير"
+            title="إغلاق"
           >
-            <X size={26} />
+            <X size={24} />
           </button>
           <img
             src={galleryImages[activeImage] ?? profile.logoUrl}
