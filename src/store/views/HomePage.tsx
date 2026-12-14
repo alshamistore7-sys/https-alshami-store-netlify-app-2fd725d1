@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from "react";
-import type { MouseEvent, CSSProperties } from "react";
+import type { MouseEvent } from "react";
 import { ArrowLeft, Sparkles, Award, Gem } from "lucide-react";
 import { Link } from "@/store/components/Link";
 import { ProductCard } from "@/store/components/ProductCard";
@@ -11,16 +11,9 @@ import type { CategoryId } from "@/store/types";
 import { heroImage } from "@/store/data/images";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import {
-  heroBannersQuery,
-  defaultHeroSettings,
-} from "@/store/lib/hero-banner";
+import { heroBannersQuery, defaultHeroSettings } from "@/store/lib/hero-banner";
 
-function BrandsSlider({
-  brands,
-}: {
-  brands: ReturnType<typeof useShop>["catalog"]["brands"];
-}) {
+function BrandsSlider({ brands }: { brands: ReturnType<typeof useShop>["catalog"]["brands"] }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
@@ -131,92 +124,76 @@ export function HomePage({
   onCategoryClick: (id: CategoryId | "all") => void;
 }) {
   const { products, profile, categories, catalog } = useShop();
-
-  const { data: heroSettings = defaultHeroSettings } =
-    useQuery(heroBannersQuery);
+  const { data: heroSettings = defaultHeroSettings } = useQuery(heroBannersQuery);
 
   const bestSellers = products.filter((p) => p.isBestSeller);
   const newArrivals = products.filter((p) => p.isNew);
   const featured = products.filter((p) => p.isFeatured);
   const offers = products.filter((p) => p.oldPrice && p.oldPrice > p.price);
 
-  const activeBanners = heroSettings.banners
-    .filter((banner) => banner.isActive)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-
+  // إعداد الشرائح النشطة
+  const activeBanners = heroSettings.banners.filter((b) => b.isActive);
   const [currentIndex, setCurrentIndex] = useState(0);
 
+  // التبديل التلقائي إذا كان مفعلاً ومعه احترام تقليل الحركة
   useEffect(() => {
     if (!heroSettings.autoRotate || activeBanners.length <= 1) {
-      setCurrentIndex(0);
       return;
     }
 
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
 
-    const interval = window.setInterval(() => {
-      setCurrentIndex((previous) => (previous + 1) % activeBanners.length);
-    }, heroSettings.rotateIntervalSec * 1000);
+    const interval = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % activeBanners.length);
+    }, (heroSettings.rotateIntervalSec || 5) * 1000);
 
-    return () => window.clearInterval(interval);
-  }, [
-    heroSettings.autoRotate,
-    heroSettings.rotateIntervalSec,
-    activeBanners.length,
-  ]);
+    return () => clearInterval(interval);
+  }, [heroSettings.autoRotate, heroSettings.rotateIntervalSec, activeBanners.length]);
 
-  useEffect(() => {
-    if (currentIndex >= activeBanners.length) {
-      setCurrentIndex(0);
-    }
-  }, [currentIndex, activeBanners.length]);
+  // البانر المعروض حالياً
+  const currentBanner =
+    (heroSettings.autoRotate
+      ? activeBanners[currentIndex]
+      : activeBanners.find((b) => b.id === heroSettings.activeBannerId)) ||
+    activeBanners[0] || {
+      desktopImageUrl: heroImage,
+      mobileImageUrl: "",
+      desktopPosition: "center 55%",
+      mobilePosition: "35% center",
+    };
 
-  const selectedBanner = activeBanners.find(
-    (banner) => banner.id === heroSettings.activeBannerId,
-  );
-
-  const currentBanner = heroSettings.autoRotate
-    ? activeBanners[currentIndex] || selectedBanner
-    : selectedBanner || activeBanners[0];
-
-  const desktopImage = currentBanner?.desktopImageUrl || heroImage;
-  const mobileImage = currentBanner?.mobileImageUrl || "";
-
-  const desktopPosition =
-    currentBanner?.desktopPosition || "center 55%";
-
-  const mobilePosition =
-    currentBanner?.mobilePosition || "35% center";
-
-  const heroStyle = {
-    "--hero-desktop-min-height": `${heroSettings.desktopHeight || 390}px`,
-    "--hero-mobile-min-height": `${heroSettings.mobileHeight || 290}px`,
-    "--hero-image-position-desktop": desktopPosition,
-    "--hero-image-position-mobile": mobilePosition,
-  } as CSSProperties;
+  const desktopMinHeight = heroSettings.desktopHeight || 390;
+  const mobileMinHeight = heroSettings.mobileHeight || 290;
 
   return (
     <div>
-      <section className="store-hero" style={heroStyle}>
+      <section
+        className="store-hero"
+        style={
+          {
+            "--hero-desktop-min-height": `${desktopMinHeight}px`,
+            "--hero-mobile-min-height": `${mobileMinHeight}px`,
+          } as React.CSSProperties
+        }
+      >
         <picture>
-          {mobileImage && (
+          {currentBanner.mobileImageUrl && (
             <source
               media="(max-width: 640px)"
-              srcSet={mobileImage}
+              srcSet={currentBanner.mobileImageUrl}
             />
           )}
-
           <img
-            src={desktopImage}
-            alt={`واجهة ${profile.name}`}
+            src={currentBanner.desktopImageUrl}
+            alt={`عطر من ${profile.name}`}
             fetchPriority="high"
             style={{
-              objectPosition: desktopPosition,
+              objectPosition:
+                typeof window !== "undefined" && window.innerWidth <= 640 && currentBanner.mobilePosition
+                  ? currentBanner.mobilePosition
+                  : currentBanner.desktopPosition || "center 55%",
             }}
           />
         </picture>
@@ -260,7 +237,7 @@ export function HomePage({
         </div>
       </section>
 
-      {/* أقسام المتجر الرئيسية */}
+      {/* أقسام المتجر الرئيسية - مستقلة عن الماركات */}
       <section className="container-shop py-12">
         <SectionTitle
           kicker="تسوّق حسب القسم"
@@ -273,7 +250,6 @@ export function HomePage({
         />
       </section>
 
-      {/* الأكثر مبيعاً */}
       <section className="container-shop py-8">
         <SectionTitle
           kicker="اختيار العملاء"
@@ -289,7 +265,7 @@ export function HomePage({
 
       <StoreBanners placement="home" />
 
-      {/* الماركات */}
+      {/* الماركات - شريط أفقي مستقل */}
       {catalog.brands.length > 0 && (
         <section className="container-shop py-8">
           <SectionTitle
@@ -301,7 +277,6 @@ export function HomePage({
         </section>
       )}
 
-      {/* أحدث المنتجات */}
       <section className="container-shop py-8">
         <SectionTitle
           kicker="وصل حديثاً"
@@ -315,7 +290,6 @@ export function HomePage({
         </HorizontalSlider>
       </section>
 
-      {/* المنتجات المميزة */}
       <section className="container-shop py-8">
         <SectionTitle
           kicker="مختارات ذهبية"
@@ -329,7 +303,6 @@ export function HomePage({
         </HorizontalSlider>
       </section>
 
-      {/* العروض والخصومات */}
       <section className="container-shop py-8 pb-16">
         <SectionTitle
           kicker="وفّر أكثر"
