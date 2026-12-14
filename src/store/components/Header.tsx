@@ -44,7 +44,10 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
     }
   }, [urlSearch]);
 
-  const liveList = query.trim() || Object.keys(filters).length > 0 ? searchProducts(products, query, filters) : [];
+  const liveList =
+    query.trim() || Object.keys(filters).length > 0
+      ? searchProducts(products, query, categories, catalog?.brands ?? [], filters)
+      : [];
   const topResults = liveList.slice(0, 6);
 
   useEffect(() => {
@@ -244,8 +247,16 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
             <div>
               <label className="text-xs font-semibold text-foreground">القسم</label>
               <select
-                value={filters.category || ""}
-                onChange={(e) => setFilters({ ...filters, category: e.target.value || undefined })}
+                value={filters.category ?? ""}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFilters((prev) => {
+                    const next = { ...prev };
+                    if (val) next.category = val;
+                    else delete next.category;
+                    return next;
+                  });
+                }}
                 className="mt-1 w-full rounded-xl border border-border p-2 text-sm outline-hidden focus:border-[var(--header-turquoise)] bg-white"
               >
                 <option value="">جميع الأقسام</option>
@@ -257,8 +268,16 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
             <div>
               <label className="text-xs font-semibold text-foreground">الماركة</label>
               <select
-                value={filters.brand || ""}
-                onChange={(e) => setFilters({ ...filters, brand: e.target.value || undefined })}
+                value={filters.brand ?? ""}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFilters((prev) => {
+                    const next = { ...prev };
+                    if (val) next.brand = val;
+                    else delete next.brand;
+                    return next;
+                  });
+                }}
                 className="mt-1 w-full rounded-xl border border-border p-2 text-sm outline-hidden focus:border-[var(--header-turquoise)] bg-white"
               >
                 <option value="">جميع الماركات</option>
