@@ -313,57 +313,89 @@ const EDIT_RESTRICTED_TABS: NavId[] = [
 
 export function AdminDashboardPage() {
   const {
-    products,
-    showToast,
+    signOut,
     price,
+    products,
     profile,
-    adminRole,
-    staffPermissions,
-    isOwner,
-    isAdmin,
-    adminReady,
+    user,
+    showToast,
   } = useShop();
 
-  const role = (adminRole ?? "staff") as StoreRole;
-  const permissions = (staffPermissions ?? []) as StaffPermission[];
-  const accessReady = adminReady;
-
-  const access = (tabId: NavId) => {
-    const section = TAB_SECTIONS[tabId];
-    return sectionAccess(role, permissions, section);
+  const adminRoute = getRouteApi("/admin");
+  const search = adminRoute.useSearch();
+  const navigate = adminRoute.useNavigate();
+  const tab = NAV.find((entry) => entry.id === search.section)?.id ?? "dashboard";
+  const setTab = (next: NavId) => {
+    void navigate({ search: { section: next } });
   };
-
-  const routeApi = getRouteApi("/admin");
-  const searchParams = routeApi.useSearch() as { tab?: string };
-
-  const [tab, setTab] = useState<NavId>(() => {
-    const t = searchParams.tab;
-    if (t && NAV.some((n) => n.id === t)) {
-      return t as NavId;
-    }
-    return "dashboard";
-  });
-
   const [orders, setOrders] = useState<DbOrderRecord[]>([]);
-  const [customersCount, setCustomersCount] = useState<number>(0);
+  const [customersCount, setCustomersCount] = useState(0);
+  const [role, setRole] = useState<StoreRole>(null);
+  const [permissions, setPermissions] = useState<StaffPermission[]>([]);
+  const [accessReady, setAccessReady] = useState(false);
 
-  const loadOrders = async () => {
-    const list = await dbFetchOrders();
-    setOrders(list);
-  };
+  const access = (id: NavId) =>
+    id === "backup"
+      ? {
+          view: role === "owner",
+          edit: role === "owner",
+        }
+      : sectionAccess(role, permissions, TAB_SECTIONS[id]);
 
-  useEffect(() => {
-    loadOrders();
-  }, []);
+  const visibleNav = NAV.filter(({ id }) => access(id).view);
 
-  const visibleNav = NAV.filter((n) => access(n.id).view);
-
-  useEffect(() => {
-    if (!accessReady) {
+  const loadOrders = () => {
+    if (!sectionAccess(role, permissions, "orders").view) {
       return;
     }
 
-    if (access("users").view) {
+    dbFetchOrders()
+      .then((list) => setOrders(list ?? []))
+      .catch(() => showToast("تعذر تحميل الطلبات"));
+  };
+
+  useEffect(() => {
+    let active = true;
+
+    setAccessReady(false);
+    setRole(null);
+    setPermissions([]);
+
+    Promise.all([
+      supabase.rpc("admin_role"),
+      supabase
+        .from("staff_permissions")
+        .select("section,can_edit")
+        .eq("user_id", user?.id ?? ""),
+    ])
+      .then(([roleResult, permissionResult]) => {
+        if (!active) return;
+
+        if (roleResult.error || permissionResult.error) {
+          showToast("تعذر التحقق من صلاحيات الإدارة");
+          return;
+        }
+
+        setRole(roleResult.data as StoreRole);
+        setPermissions(permissionResult.data ?? []);
+        setAccessReady(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        showToast("تعذر التحقق من صلاحيات الإدارة");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!accessReady) return;
+
+    loadOrders();
+
+    if (sectionAccess(role, permissions, "customers").view) {
       dbFetchCustomersCount()
         .then(setCustomersCount)
         .catch(() => showToast("تعذر تحميل عدد العملاء"));
@@ -388,13 +420,13 @@ export function AdminDashboardPage() {
   );
 
   const cost = deliveredOrders.reduce(
-    (sum, o) => sum + (o.cost_total || 0),
+    (sum, o) => sum + (o.total_cost || 0),
     0,
   );
 
   const profit = revenue - cost;
 
-  const outOfStock = products.filter((p) => p.stock <= 0).length;
+  const outOfStock = products.filter((p) => (p.stock ?? 0) <= 0).length;
 
   const canEditCurrentTab = access(tab).edit;
   const showEditWarning =
@@ -402,15 +434,12 @@ export function AdminDashboardPage() {
 
   return (
     <AdminShell
-      navGroups={NAV_GROUPS}
-      navItems={NAV}
-      activeTab={tab}
-      onTabChange={setTab}
-      profile={profile}
-      isOwner={isOwner}
+      groups={NAV_GROUPS}
+      items={visibleNav}
+      activeId={tab}
+      onSelect={setTab}
       role={role}
-      permissions={permissions}
-      accessReady={accessReady}
+      onSignOut={signOut}
     >
       {showEditWarning && (
         <div className="mb-4 flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50/60 p-3 text-xs text-brand-800">
@@ -422,7 +451,7 @@ export function AdminDashboardPage() {
       )}
 
       {accessReady && (
-        <AdminEditContext.Provider value={{ canEdit: canEditCurrentTab }}>
+        <AdminEditContext.Provider value={canEditCurrentTab}>
           <fieldset
             disabled={showEditWarning}
             className="contents [&:disabled]:pointer-events-none [&:disabled]:opacity-75"
@@ -691,7 +720,7 @@ export function AdminOrdersSection({
   onRefresh: () => void;
 }) {
   const { price, showToast } = useShop();
-  const { canEdit } = useAdminEdit();
+  const canEdit = useAdminEdit();
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -913,11 +942,11 @@ function OrderViewDialog({
       return;
     }
 
-    const itemsRows = order.items
+    const itemsRows = order.order_items
       .map(
         (item) => `
           <tr>
-            <td>${safeText(item.title)}</td>
+            <td>${safeText(item.product_name)}</td>
             <td>${safeText(item.quantity)}</td>
             <td>
               ${Number(item.unit_price ?? 0).toFixed(2)}
@@ -1055,11 +1084,11 @@ function OrderViewDialog({
             </div>
             <div>
               <span>رسوم التوصيل:</span>
-              <span>${Number(order.delivery_fee ?? 0).toFixed(2)} ${safeText(order.currency)}</span>
+              <span>${Number(order.shipping ?? 0).toFixed(2)} ${safeText(order.currency)}</span>
             </div>
             ${
-              order.discount_total && order.discount_total > 0
-                ? `<div><span>الخصم:</span><span>-${Number(order.discount_total).toFixed(2)} ${safeText(order.currency)}</span></div>`
+              order.discount && order.discount > 0
+                ? `<div><span>الخصم:</span><span>-${Number(order.discount).toFixed(2)} ${safeText(order.currency)}</span></div>`
                 : ""
             }
             <div class="grand-total">
@@ -1181,9 +1210,9 @@ function OrderViewDialog({
                 </thead>
 
                 <tbody>
-                  {order.items.map((item, index) => (
+                  {order.order_items.map((item, index) => (
                     <tr key={index}>
-                      <td className="font-medium">{item.title}</td>
+                      <td className="font-medium">{item.product_name}</td>
                       <td>{item.quantity}</td>
                       <td>
                         {item.unit_price} {order.currency}
@@ -1210,15 +1239,15 @@ function OrderViewDialog({
             <div className="flex justify-between">
               <span>رسوم التوصيل:</span>
               <span>
-                {order.delivery_fee} {order.currency}
+                {order.shipping} {order.currency}
               </span>
             </div>
 
-            {order.discount_total > 0 && (
+            {order.discount > 0 && (
               <div className="flex justify-between text-destructive">
                 <span>الخصم:</span>
                 <span>
-                  -{order.discount_total} {order.currency}
+                  -{order.discount} {order.currency}
                 </span>
               </div>
             )}
@@ -1304,7 +1333,7 @@ export function ReportsSection({
   );
 
   const periodCost = periodDelivered.reduce(
-    (sum, o) => sum + (o.cost_total || 0),
+    (sum, o) => sum + (o.total_cost || 0),
     0,
   );
 
@@ -1316,9 +1345,9 @@ export function ReportsSection({
   >();
 
   periodDelivered.forEach((o) => {
-    o.items.forEach((item) => {
-      const existing = itemSalesMap.get(item.product_id) ?? {
-        title: item.title,
+    o.order_items.forEach((item) => {
+      const existing = itemSalesMap.get(item.product_id ?? item.product_name) ?? {
+        title: item.product_name,
         count: 0,
         revenue: 0,
       };
@@ -1326,7 +1355,7 @@ export function ReportsSection({
       existing.count += item.quantity;
       existing.revenue += item.unit_price * item.quantity;
 
-      itemSalesMap.set(item.product_id, existing);
+      itemSalesMap.set(item.product_id ?? item.product_name, existing);
     });
   });
 
@@ -1523,10 +1552,10 @@ function MarketingSection() {
 
   useEffect(() => {
     dbFetchSettings().then((s) => {
-      setSnapPixel(s.snap_pixel ?? "");
-      setTiktokPixel(s.tiktok_pixel ?? "");
-      setMetaPixel(s.meta_pixel ?? "");
-      setGoogleAnalytics(s.google_analytics ?? "");
+      setSnapPixel(typeof s["snap_pixel"] === "string" ? s["snap_pixel"] : "");
+      setTiktokPixel(typeof s["tiktok_pixel"] === "string" ? s["tiktok_pixel"] : "");
+      setMetaPixel(typeof s["meta_pixel"] === "string" ? s["meta_pixel"] : "");
+      setGoogleAnalytics(typeof s["google_analytics"] === "string" ? s["google_analytics"] : "");
     });
   }, []);
 
@@ -1648,9 +1677,9 @@ function WhatsAppSection() {
 
   useEffect(() => {
     dbFetchSettings().then((s) => {
-      setPhone(s.whatsapp_number ?? "");
+      setPhone(typeof s["whatsapp_number"] === "string" ? s["whatsapp_number"] : "");
       setOrderTemplate(
-        s.whatsapp_order_msg ??
+        typeof s["whatsapp_order_msg"] === "string" ? s["whatsapp_order_msg"] :
           "مرحباً، أود متابعة طلبي رقم: {order_number}",
       );
     });

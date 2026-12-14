@@ -59,3 +59,5 @@ use the editor.
 - Resolve account-entry visibility through admin_role and scope its result to the current authenticated identity; this prevents stale owner controls after account changes.
 - Keep the administrative shell under src/store/admin and bypass the storefront shell for /admin and its descendants; this isolates navigation without duplicating routes or changing section permissions.
 - Store catalog images as store-media bucket paths and display them via mediaSrc and the /media/$ redirect route; the bucket stays private and the storefront never depends on EHab's servers.
+
+- Pass AdminShell its typed items/groups/activeId/onSelect/onSignOut contract, retain role-based visible navigation, and render saved order_items fields; incompatible aliases crash administration.

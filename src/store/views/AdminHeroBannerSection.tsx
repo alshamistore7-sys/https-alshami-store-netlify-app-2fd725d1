@@ -43,7 +43,7 @@ export function AdminHeroBannerSection() {
     if (remoteSettings) {
       setSettings(remoteSettings);
       if (remoteSettings.banners.length > 0) {
-        setSelectedId(remoteSettings.activeBannerId || remoteSettings.banners[0].id);
+        setSelectedId(remoteSettings.activeBannerId || (remoteSettings.banners[0]?.id ?? "default"));
       }
     }
   }, [remoteSettings]);
@@ -120,7 +120,8 @@ export function AdminHeroBannerSection() {
     }
 
     const filtered = settings.banners.filter((b) => b.id !== id);
-    const nextActive = filtered[0].id;
+    const nextActive = filtered[0]?.id;
+    if (!nextActive) return;
 
     setSettings((prev) => ({
       ...prev,
@@ -140,7 +141,9 @@ export function AdminHeroBannerSection() {
 
     const list = [...settings.banners];
     const temp = list[index];
-    list[index] = list[targetIndex];
+    const target = list[targetIndex];
+    if (!temp || !target) return;
+    list[index] = target;
     list[targetIndex] = temp;
 
     const reordered = list.map((item, idx) => ({ ...item, sortOrder: idx }));

@@ -1,3 +1,10 @@
+# Current request — administration runtime repair
+
+- [x] Correct AdminShell input names, existing access loading, edit context and saved order field references.
+- [x] Guard banner list indexing without changing storage or database policies.
+- [x] Add regression coverage for real navigation, permission restrictions and order details; 94 tests passed.
+- [x] Verify TypeScript (build OK), authenticated desktop/mobile administration, saved order details and banner editor without saving data; no deployment.
+
 # Store migration
 
 ## Current request — store header source delivery
