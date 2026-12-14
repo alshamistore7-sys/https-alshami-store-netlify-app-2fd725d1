@@ -108,19 +108,21 @@ export function Footer() {
   ];
 
   return (
-    <footer className="mt-20 bg-ink-900 text-brand-100/80">
+    <footer className="mt-20 bg-[#55233F] text-white">
       <div className="container-shop grid gap-10 py-12 md:grid-cols-3">
         {/* هوية المتجر */}
         <div className="flex flex-col gap-4">
-          <StoreBrand />
-          <p className="text-sm leading-relaxed">
+          <div className="text-white [&_.store-brand-name]:text-white">
+            <StoreBrand />
+          </div>
+          <p className="text-sm leading-relaxed text-white/85">
             {profile.tagline}
           </p>
         </div>
 
         {/* السياسات */}
         <div>
-          <h4 className="mb-4 font-bold text-primary-foreground">
+          <h4 className="mb-4 font-bold text-[#168F8F]">
             السياسات
           </h4>
 
@@ -129,7 +131,7 @@ export function Footer() {
               <li key={policy.to}>
                 <Link
                   to={policy.to}
-                  className="transition-colors hover:text-brand-300"
+                  className="text-white/85 transition-colors hover:text-[#168F8F]"
                 >
                   {policy.label}
                 </Link>
@@ -140,27 +142,25 @@ export function Footer() {
 
         {/* التواصل */}
         <div>
-          <h4 className="mb-4 font-bold text-primary-foreground">
+          <h4 className="mb-4 font-bold text-[#168F8F]">
             تواصل معنا
           </h4>
 
-          <ul className="flex flex-col gap-3 text-sm">
+          <ul className="flex flex-col gap-3 text-sm text-white/85">
             {profile.phone && phoneLink && (
-              <li className="flex gap-2">
-                <Phone size={16} />
-
-                <a dir="ltr" href={phoneLink}>
+              <li className="flex items-center gap-2">
+                <Phone size={16} className="text-[#168F8F] shrink-0" />
+                <a dir="ltr" href={phoneLink} className="transition-colors hover:text-[#168F8F]">
                   {profile.phone}
                 </a>
               </li>
             )}
 
             {profile.email && (
-              <li className="flex min-w-0 gap-2">
-                <Mail size={16} />
-
+              <li className="flex min-w-0 items-center gap-2">
+                <Mail size={16} className="text-[#168F8F] shrink-0" />
                 <a
-                  className="break-all"
+                  className="break-all transition-colors hover:text-[#168F8F]"
                   href={`mailto:${profile.email}`}
                 >
                   {profile.email}
@@ -169,8 +169,8 @@ export function Footer() {
             )}
 
             {profile.address && (
-              <li className="flex gap-2">
-                <MapPin size={16} />
+              <li className="flex items-start gap-2">
+                <MapPin size={16} className="text-[#168F8F] shrink-0 mt-0.5" />
                 <span>{profile.address}</span>
               </li>
             )}
@@ -181,8 +181,9 @@ export function Footer() {
                   href={whatsappLink}
                   target="_blank"
                   rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-bold text-[#168F8F] transition-colors hover:text-white"
                 >
-                  واتساب
+                  واتساب المتجر المباشر
                 </a>
               </li>
             )}
@@ -190,14 +191,13 @@ export function Footer() {
 
           {validSocials.length > 0 && (
             <div className="mt-6">
-              <h4 className="mb-4 font-bold text-primary-foreground">
+              <h4 className="mb-4 font-bold text-[#168F8F]">
                 تابعنا على
               </h4>
 
               <div className="flex items-center gap-4">
                 {validSocials.map(({ key, label }) => {
                   const url = profile[key];
-
                   if (!url) return null;
 
                   return (
@@ -208,7 +208,7 @@ export function Footer() {
                       rel="noopener noreferrer"
                       aria-label={label}
                       title={label}
-                      className="text-brand-100/70 transition-colors hover:text-brand-300"
+                      className="text-white/80 transition-colors hover:text-[#168F8F]"
                     >
                       <SocialIcon
                         name={key}
@@ -224,13 +224,13 @@ export function Footer() {
       </div>
 
       {/* تثبيت المتجر */}
-      <div className="border-t border-primary-foreground/10">
+      <div className="border-t border-white/10 bg-[#491c35]">
         <div className="container-shop flex flex-col items-center gap-3 py-8 text-center">
-          <h4 className="font-bold text-primary-foreground">
+          <h4 className="font-bold text-white">
             ثبّت متجرنا على هاتفك
           </h4>
 
-          <p className="text-xs text-brand-100/80">
+          <p className="text-xs text-white/80">
             تسوّق بسهولة وابقَ على اطلاع بالعروض
           </p>
 
@@ -239,7 +239,7 @@ export function Footer() {
       </div>
 
       {/* حقوق المتجر */}
-      <div className="border-t border-primary-foreground/10 py-5 text-center text-xs">
+      <div className="border-t border-white/10 py-5 text-center text-xs text-white/70">
         © {new Date().getFullYear()} {profile.name} — جميع الحقوق محفوظة
       </div>
     </footer>
