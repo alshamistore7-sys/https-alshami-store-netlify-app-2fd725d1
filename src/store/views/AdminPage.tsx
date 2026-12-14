@@ -59,6 +59,7 @@ import {
   AdminIdentitySection,
   AdminCurrenciesSection,
 } from "./AdminIdentitySection";
+import { AdminHeroBannerSection } from "./AdminHeroBannerSection";
 import { AdminProductsSection } from "./AdminProductsSection";
 import { InventorySection } from "@/store/admin/InventorySection";
 import { BulkPricingSection } from "@/store/admin/BulkPricingSection";
@@ -252,6 +253,7 @@ const NAV = [
   { id: "whatsapp", label: "إعدادات واتساب", icon: MessageCircle },
   { id: "currencies", label: "العملات", icon: Coins },
   { id: "backup", label: "النسخ والتصدير", icon: Database },
+  { id: "hero-banner", label: "إدارة واجهة الصفحة الرئيسية", icon: ImageIcon },
   { id: "appearance", label: "المظهر والواجهة", icon: Settings },
   { id: "settings", label: "الإعدادات", icon: Settings },
 ] as const;
@@ -266,7 +268,7 @@ const NAV_GROUPS: AdminNavGroup<NavId>[] = [
   { label: "التقييمات", icon: Star, ids: ["reviews"] },
   { label: "الفريق والأمان", icon: Users, ids: ["team", "audit"] },
   { label: "المالية والتقارير", icon: BarChart3, ids: ["reports", "currencies"] },
-  { label: "المظهر والإعدادات", icon: Settings, ids: ["appearance", "settings", "backup"] },
+  { label: "المظهر والإعدادات", icon: Settings, ids: ["hero-banner", "appearance", "settings", "backup"] },
 ];
 
 const TAB_SECTIONS: Record<NavId, string> = {
@@ -290,6 +292,7 @@ const TAB_SECTIONS: Record<NavId, string> = {
   whatsapp: "settings",
   currencies: "settings",
   backup: "settings",
+  "hero-banner": "settings",
   appearance: "settings",
   settings: "settings",
 };
@@ -298,6 +301,7 @@ const EDIT_RESTRICTED_TABS: NavId[] = [
   "marketing",
   "whatsapp",
   "currencies",
+  "hero-banner",
   "appearance",
   "settings",
   "team",
@@ -309,89 +313,57 @@ const EDIT_RESTRICTED_TABS: NavId[] = [
 
 export function AdminDashboardPage() {
   const {
-    signOut,
-    price,
     products,
-    profile,
-    user,
     showToast,
+    price,
+    profile,
+    adminRole,
+    staffPermissions,
+    isOwner,
+    isAdmin,
+    adminReady,
   } = useShop();
 
-  const adminRoute = getRouteApi("/admin");
-  const search = adminRoute.useSearch();
-  const navigate = adminRoute.useNavigate();
-  const tab = NAV.find((entry) => entry.id === search.section)?.id ?? "dashboard";
-  const setTab = (next: NavId) => {
-    void navigate({ search: { section: next } });
+  const role = (adminRole ?? "staff") as StoreRole;
+  const permissions = (staffPermissions ?? []) as StaffPermission[];
+  const accessReady = adminReady;
+
+  const access = (tabId: NavId) => {
+    const section = TAB_SECTIONS[tabId];
+    return sectionAccess(role, permissions, section);
   };
+
+  const routeApi = getRouteApi("/admin");
+  const searchParams = routeApi.useSearch() as { tab?: string };
+
+  const [tab, setTab] = useState<NavId>(() => {
+    const t = searchParams.tab;
+    if (t && NAV.some((n) => n.id === t)) {
+      return t as NavId;
+    }
+    return "dashboard";
+  });
+
   const [orders, setOrders] = useState<DbOrderRecord[]>([]);
-  const [customersCount, setCustomersCount] = useState(0);
-  const [role, setRole] = useState<StoreRole>(null);
-  const [permissions, setPermissions] = useState<StaffPermission[]>([]);
-  const [accessReady, setAccessReady] = useState(false);
+  const [customersCount, setCustomersCount] = useState<number>(0);
 
-  const access = (id: NavId) =>
-    id === "backup"
-      ? {
-          view: role === "owner",
-          edit: role === "owner",
-        }
-      : sectionAccess(role, permissions, TAB_SECTIONS[id]);
+  const loadOrders = async () => {
+    const list = await dbFetchOrders();
+    setOrders(list);
+  };
 
-  const visibleNav = NAV.filter(({ id }) => access(id).view);
+  useEffect(() => {
+    loadOrders();
+  }, []);
 
-  const loadOrders = () => {
-    if (!sectionAccess(role, permissions, "orders").view) {
+  const visibleNav = NAV.filter((n) => access(n.id).view);
+
+  useEffect(() => {
+    if (!accessReady) {
       return;
     }
 
-    dbFetchOrders()
-      .then((list) => setOrders(list ?? []))
-      .catch(() => showToast("تعذر تحميل الطلبات"));
-  };
-
-  useEffect(() => {
-    let active = true;
-
-    setAccessReady(false);
-    setRole(null);
-    setPermissions([]);
-
-    Promise.all([
-      supabase.rpc("admin_role"),
-      supabase
-        .from("staff_permissions")
-        .select("section,can_edit")
-        .eq("user_id", user?.id ?? ""),
-    ])
-      .then(([roleResult, permissionResult]) => {
-        if (!active) return;
-
-        if (roleResult.error || permissionResult.error) {
-          showToast("تعذر التحقق من صلاحيات الإدارة");
-          return;
-        }
-
-        setRole(roleResult.data as StoreRole);
-        setPermissions(permissionResult.data ?? []);
-        setAccessReady(true);
-      })
-      .catch(() => {
-        if (!active) return;
-        showToast("تعذر التحقق من صلاحيات الإدارة");
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [user?.id]);
-
-  useEffect(() => {
-    if (!accessReady) return;
-
-    loadOrders();
-
-    if (sectionAccess(role, permissions, "customers").view) {
+    if (access("users").view) {
       dbFetchCustomersCount()
         .then(setCustomersCount)
         .catch(() => showToast("تعذر تحميل عدد العملاء"));
@@ -403,50 +375,62 @@ export function AdminDashboardPage() {
   }, [accessReady, role, permissions]);
 
   const activeOrders = orders.filter(
-    (order) =>
-      order.status !== "cancelled" &&
-      order.status !== "delivered",
+    (o) => o.status !== "delivered" && o.status !== "cancelled",
   );
 
-  const revenue = orders
-    .filter((order) => order.status !== "cancelled")
-    .reduce((sum, order) => sum + Number(order.total), 0);
+  const deliveredOrders = orders.filter(
+    (o) => o.status === "delivered",
+  );
 
-  const cost = orders
-    .filter((order) => order.status !== "cancelled")
-    .reduce(
-      (sum, order) => sum + Number(order.total_cost ?? 0),
-      0,
-    );
+  const revenue = deliveredOrders.reduce(
+    (sum, o) => sum + (o.total || 0),
+    0,
+  );
+
+  const cost = deliveredOrders.reduce(
+    (sum, o) => sum + (o.cost_total || 0),
+    0,
+  );
 
   const profit = revenue - cost;
-  const outOfStock = products.filter((product) => !product.inStock).length;
+
+  const outOfStock = products.filter((p) => p.stock <= 0).length;
+
+  const canEditCurrentTab = access(tab).edit;
+  const showEditWarning =
+    EDIT_RESTRICTED_TABS.includes(tab) && !canEditCurrentTab;
 
   return (
-    <AdminShell items={visibleNav} groups={NAV_GROUPS} activeId={tab} onSelect={setTab} role={role} onSignOut={signOut}>
+    <AdminShell
+      navGroups={NAV_GROUPS}
+      navItems={NAV}
+      activeTab={tab}
+      onTabChange={setTab}
+      profile={profile}
+      isOwner={isOwner}
+      role={role}
+      permissions={permissions}
+      accessReady={accessReady}
+    >
+      {showEditWarning && (
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50/60 p-3 text-xs text-brand-800">
+          <Lock className="h-4 w-4 shrink-0" />
+          <span>
+            أنت في وضع العرض فقط لهذا القسم. لا تملك صلاحية تعديل هذه الإعدادات.
+          </span>
+        </div>
+      )}
 
-      {!accessReady ? (
-        <p role="status">جارٍ التحقق من الصلاحيات...</p>
-      ) : !access(tab).view ? (
-        <p>لا توجد أقسام مصرح بها لهذا الحساب.</p>
-      ) : (
-        <AdminEditContext.Provider value={access(tab).edit}>
+      {accessReady && (
+        <AdminEditContext.Provider value={{ canEdit: canEditCurrentTab }}>
           <fieldset
-            disabled={
-              !access(tab).edit &&
-              EDIT_RESTRICTED_TABS.includes(tab)
-            }
-            className="min-w-0"
+            disabled={showEditWarning}
+            className="contents [&:disabled]:pointer-events-none [&:disabled]:opacity-75"
           >
-            {!access(tab).edit && (
-              <p className="mb-5 text-muted-foreground">
-                مشاهدة فقط
-              </p>
-            )}
-
             {tab === "dashboard" && (
-              <DashboardSection
+              <DashboardOverview
                 orders={orders}
+                activeOrders={activeOrders}
                 revenue={revenue}
                 cost={cost}
                 profit={profit}
@@ -481,6 +465,7 @@ export function AdminDashboardPage() {
             {tab === "marketing" && <MarketingSection />}
             {tab === "whatsapp" && <WhatsAppSection />}
             {tab === "currencies" && <AdminCurrenciesSection />}
+            {tab === "hero-banner" && <AdminHeroBannerSection />}
             {tab === "appearance" && <AdminIdentitySection />}
             {tab === "backup" && <BackupSection />}
 
@@ -519,38 +504,35 @@ function StatCard({
 }: {
   icon: React.ReactNode;
   label: string;
-  value: string;
-  accent?: boolean;
+  value: React.ReactNode;
+  accent?: string;
 }) {
   return (
-    <div
-      className={`card-shop flex items-center gap-4 p-5 ${
-        accent ? "border-brand-300 bg-brand-50" : ""
-      }`}
-    >
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-100 text-brand-700">
+    <div className="card-shop flex items-center justify-between p-5">
+      <div className="flex flex-col gap-1">
+        <span className="text-xs text-ink-700/70">{label}</span>
+
+        <span className="text-2xl font-black">{value}</span>
+      </div>
+
+      <span
+        className={`grid h-12 w-12 place-items-center rounded-2xl ${
+          accent ?? "bg-brand-50 text-brand-700"
+        }`}
+      >
         {icon}
       </span>
-
-      <div>
-        <div className="text-xs font-semibold text-ink-700/70">
-          {label}
-        </div>
-
-        <div className="text-xl font-extrabold text-ink-900">
-          {value}
-        </div>
-      </div>
     </div>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/*                             Dashboard Section                              */
+/*                             Dashboard Overview                             */
 /* -------------------------------------------------------------------------- */
 
-function DashboardSection({
+function DashboardOverview({
   orders,
+  activeOrders,
   revenue,
   cost,
   profit,
@@ -560,6 +542,7 @@ function DashboardSection({
   totalProducts,
 }: {
   orders: DbOrderRecord[];
+  activeOrders: DbOrderRecord[];
   revenue: number;
   cost: number;
   profit: number;
@@ -570,227 +553,372 @@ function DashboardSection({
 }) {
   const { price } = useShop();
 
-  const last7 = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date();
-
-    date.setDate(date.getDate() - (6 - index));
-
-    const key = localDateKey(date);
-
-    const dayTotal = orders
-      .filter(
-        (order) =>
-          orderDateKey(order.created_at) === key &&
-          order.status !== "cancelled",
-      )
-      .reduce((sum, order) => sum + Number(order.total), 0);
-
-    return {
-      key,
-      label: date.toLocaleDateString("ar", {
-        weekday: "short",
-      }),
-      total: dayTotal,
-    };
-  });
-
-  const maxDay = Math.max(...last7.map((day) => day.total), 1);
+  const totalOrders = orders.length;
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          icon={<TrendingUp size={22} />}
-          label="إجمالي المبيعات"
-          value={price(revenue)}
-          accent
-        />
-
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           icon={<ShoppingCart size={22} />}
-          label="عدد الطلبات"
-          value={String(orders.length)}
+          label="الطلبات النشطة"
+          value={activeOrdersCount}
+          accent="bg-blue-50 text-blue-700"
         />
 
         <StatCard
-          icon={<Bell size={22} />}
-          label="طلبات نشطة"
-          value={String(activeOrdersCount)}
-        />
-
-        <StatCard
-          icon={<Users size={22} />}
-          label="عدد العملاء"
-          value={String(customersCount)}
-        />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          icon={<Package size={22} />}
-          label="المنتجات المتوفرة"
-          value={String(totalProducts - outOfStock)}
-        />
-
-        <StatCard
-          icon={<Package size={22} />}
-          label="المنتجات النافدة"
-          value={String(outOfStock)}
+          icon={<Coins size={22} />}
+          label="إجمالي المبيعات (المسلّمة)"
+          value={price(revenue)}
+          accent="bg-emerald-50 text-emerald-700"
         />
 
         <StatCard
           icon={<BarChart3 size={22} />}
-          label="تكلفة المبيعات"
-          value={price(cost)}
+          label="صافي الأرباح (المسلّمة)"
+          value={price(profit)}
+          accent="bg-brand-50 text-brand-700"
         />
 
         <StatCard
-          icon={<TrendingUp size={22} />}
-          label="صافي الأرباح"
-          value={price(profit)}
-          accent
+          icon={<Users size={22} />}
+          label="العملاء المسجلون"
+          value={customersCount}
+          accent="bg-purple-50 text-purple-700"
         />
       </div>
 
-      <div className="card-shop p-6">
-        <h3 className="mb-6 font-bold">
-          المبيعات — آخر 7 أيام
-        </h3>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="card-shop p-5">
+          <span className="text-xs text-ink-700/70">إجمالي الطلبات</span>
 
-        <div className="flex h-48 items-end gap-3">
-          {last7.map((day) => (
-            <div
-              key={day.key}
-              className="flex flex-1 flex-col items-center gap-2"
-            >
-              <span className="text-[10px] font-bold text-ink-700/60">
-                {day.total > 0
-                  ? price(day.total).split(" ")[0]
-                  : ""}
-              </span>
+          <p className="mt-2 text-2xl font-black">{totalOrders}</p>
 
-              <div
-                className="w-full rounded-t-xl bg-gradient-to-t from-brand-600 to-brand-400 transition-all duration-500"
-                style={{
-                  height: `${Math.max(
-                    6,
-                    (day.total / maxDay) * 130,
-                  )}px`,
-                }}
-              />
+          <span className="mt-1 block text-xs text-ink-700/60">
+            يشمل كافة الحالات منذ الافتتاح
+          </span>
+        </div>
 
-              <span className="text-[11px] font-semibold text-ink-700/70">
-                {day.label}
-              </span>
-            </div>
-          ))}
+        <div className="card-shop p-5">
+          <span className="text-xs text-ink-700/70">المنتجات في الكتالوج</span>
+
+          <p className="mt-2 text-2xl font-black">{totalProducts}</p>
+
+          <span className="mt-1 block text-xs text-ink-700/60">
+            منتجات معروضة ومخزنة
+          </span>
+        </div>
+
+        <div className="card-shop p-5">
+          <span className="text-xs text-ink-700/70">منتجات نفدت من المخزون</span>
+
+          <p
+            className={`mt-2 text-2xl font-black ${
+              outOfStock > 0 ? "text-destructive" : "text-success"
+            }`}
+          >
+            {outOfStock}
+          </p>
+
+          <span className="mt-1 block text-xs text-ink-700/60">
+            {outOfStock > 0 ? "تحتاج لإعادة توريد قريباً" : "المخزون متوفر بالكامل"}
+          </span>
         </div>
       </div>
 
       <div className="card-shop p-6">
-        <h3 className="mb-4 font-bold">أحدث الطلبات</h3>
+        <h3 className="mb-4 text-base font-bold">آخر الطلبات النشطة</h3>
 
-        <div className="flex flex-col gap-2">
-          {orders.slice(0, 5).map((order) => (
-            <div
-              key={order.id}
-              className="flex items-center justify-between rounded-xl bg-muted/60 px-4 py-3 text-sm"
-            >
-              <span className="font-bold">
-                #{order.order_number}
-              </span>
+        {activeOrders.length === 0 ? (
+          <p className="py-8 text-center text-sm text-ink-700/70">
+            لا توجد طلبات قيد المعالجة حالياً — كل الطلبات مكتملة أو معالجة
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="table-shop">
+              <thead>
+                <tr>
+                  <th>رقم الطلب</th>
+                  <th>العميل</th>
+                  <th>الهاتف</th>
+                  <th>الإجمالي</th>
+                  <th>طريقة الدفع</th>
+                  <th>الحالة</th>
+                </tr>
+              </thead>
 
-              <span>{order.customer_name}</span>
+              <tbody>
+                {activeOrders.slice(0, 8).map((o) => (
+                  <tr key={o.id}>
+                    <td className="font-mono text-xs font-bold text-brand-700">
+                      {o.order_number}
+                    </td>
 
-              <span className="font-bold text-brand-700">
-                {price(Number(order.total))}
-              </span>
+                    <td className="font-medium">{o.customer_name}</td>
 
-              <StatusBadge status={order.status} />
-            </div>
-          ))}
+                    <td className="font-mono text-xs" dir="ltr">
+                      {o.customer_phone}
+                    </td>
 
-          {orders.length === 0 && (
-            <p className="text-sm text-ink-700/70">
-              لا توجد طلبات بعد.
-            </p>
-          )}
-        </div>
+                    <td className="font-bold">{price(o.total)}</td>
+
+                    <td className="text-xs">
+                      {o.payment_method === "cod" ? "عند الاستلام" : "تحويل بنكي"}
+                    </td>
+
+                    <td>
+                      <StatusBadge status={o.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/*                              Orders Section                                */
+/*                            Admin Orders Section                            */
 /* -------------------------------------------------------------------------- */
 
-function AdminOrdersSection({
+export function AdminOrdersSection({
   orders,
   onRefresh,
 }: {
   orders: DbOrderRecord[];
   onRefresh: () => void;
 }) {
-  const { price, showToast, profile } = useShop();
-  const canEdit = useAdminEdit();
+  const { price, showToast } = useShop();
+  const { canEdit } = useAdminEdit();
 
-  const [search, setSearch] = useState("");
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [selectedOrder, setSelectedOrder] = useState<DbOrderRecord | null>(null);
+  const [savingId, setSavingId] = useState<string | null>(null);
 
-  const query = search.trim().toLowerCase();
+  const filtered = orders.filter((o) => {
+    if (statusFilter !== "all" && o.status !== statusFilter) {
+      return false;
+    }
 
-  const filtered = orders.filter((order) => {
-    if (!query) return true;
+    if (!query.trim()) {
+      return true;
+    }
+
+    const q = query.toLowerCase();
 
     return (
-      String(order.order_number ?? "")
-        .toLowerCase()
-        .includes(query) ||
-      String(order.customer_name ?? "")
-        .toLowerCase()
-        .includes(query)
+      o.order_number.toLowerCase().includes(q) ||
+      o.customer_name.toLowerCase().includes(q) ||
+      o.customer_phone.includes(q) ||
+      o.city.toLowerCase().includes(q)
     );
   });
 
   const changeStatus = async (
-    order: DbOrderRecord,
-    status: string,
+    orderId: string,
+    nextStatus: DbOrderRecord["status"],
   ) => {
-    const ok = await dbUpdateOrderStatus(order.id, status);
+    setSavingId(orderId);
 
-    showToast(
-      ok
-        ? `تم تحديث الطلب إلى: ${statusLabel(status)}`
-        : "تعذر التحديث في قاعدة البيانات",
-    );
+    const ok = await dbUpdateOrderStatus(orderId, nextStatus);
+
+    setSavingId(null);
 
     if (ok) {
+      showToast("تم تحديث حالة الطلب");
       onRefresh();
+    } else {
+      showToast("تعذر تحديث حالة الطلب");
     }
   };
 
-  const printInvoice = (order: DbOrderRecord) => {
-    const win = window.open("", "_blank", "width=800,height=900");
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-1 flex-wrap items-center gap-3">
+          <div className="relative min-w-[240px] flex-1 max-w-md">
+            <Search
+              size={18}
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-700/50"
+            />
 
-    if (!win) {
-      showToast("يرجى السماح بفتح نافذة الفاتورة");
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="ابحث برقم الطلب، العميل، الهاتف، أو المدينة..."
+              className="input-shop pr-10"
+            />
+          </div>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="input-shop w-auto"
+          >
+            <option value="all">كل الحالات ({orders.length})</option>
+            <option value="pending">قيد الانتظار</option>
+            <option value="processing">جاري التجهيز</option>
+            <option value="shipped">تم الشحن</option>
+            <option value="delivered">تم التسليم</option>
+            <option value="cancelled">ملغي</option>
+          </select>
+        </div>
+
+        <span className="text-xs text-ink-700/70">
+          المعروض: {filtered.length} من أصل {orders.length}
+        </span>
+      </div>
+
+      <div className="card-shop overflow-x-auto p-0">
+        <table className="table-shop">
+          <thead>
+            <tr>
+              <th>رقم الطلب</th>
+              <th>التاريخ</th>
+              <th>العميل</th>
+              <th>المدينة / العنوان</th>
+              <th>طريقة الدفع</th>
+              <th>الإجمالي</th>
+              <th>الحالة</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {filtered.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={8}
+                  className="py-10 text-center text-sm text-ink-700/70"
+                >
+                  لا توجد طلبات مطابقة للبحث أو التصفية
+                </td>
+              </tr>
+            ) : (
+              filtered.map((order) => (
+                <tr key={order.id}>
+                  <td className="font-mono text-xs font-bold text-brand-700">
+                    {order.order_number}
+                  </td>
+
+                  <td className="text-xs text-ink-700/80">
+                    {new Date(order.created_at).toLocaleDateString("ar-SA", {
+                      month: "short",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </td>
+
+                  <td>
+                    <div className="flex flex-col">
+                      <span className="font-bold">{order.customer_name}</span>
+
+                      <span className="font-mono text-xs text-ink-700/70" dir="ltr">
+                        {order.customer_phone}
+                      </span>
+                    </div>
+                  </td>
+
+                  <td className="text-xs">
+                    <span className="font-semibold">{order.city}</span>
+                    <span className="block text-ink-700/70">
+                      {order.address}
+                    </span>
+                  </td>
+
+                  <td className="text-xs">
+                    {order.payment_method === "cod"
+                      ? "الدفع عند الاستلام"
+                      : "تحويل بنكي"}
+                  </td>
+
+                  <td className="font-bold">{price(order.total)}</td>
+
+                  <td>
+                    <select
+                      value={order.status}
+                      disabled={savingId === order.id || !canEdit}
+                      onChange={(e) =>
+                        changeStatus(
+                          order.id,
+                          e.target.value as DbOrderRecord["status"],
+                        )
+                      }
+                      className="rounded-lg border border-ink-100 bg-white px-2 py-1 text-xs font-semibold focus:border-brand-500 focus:outline-none disabled:opacity-60"
+                    >
+                      <option value="pending">قيد الانتظار</option>
+                      <option value="processing">جاري التجهيز</option>
+                      <option value="shipped">تم الشحن</option>
+                      <option value="delivered">تم التسليم</option>
+                      <option value="cancelled">ملغي</option>
+                    </select>
+                  </td>
+
+                  <td>
+                    <Button
+                      variant="unstyled"
+                      size="unstyled"
+                      onClick={() => setSelectedOrder(order)}
+                      className="btn-outline-gold px-3 py-1 text-xs"
+                    >
+                      تفاصيل
+                    </Button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {selectedOrder && (
+        <OrderViewDialog
+          order={selectedOrder}
+          onClose={() => setSelectedOrder(null)}
+          onStatusChange={async (status) => {
+            await changeStatus(selectedOrder.id, status);
+            setSelectedOrder((prev) => (prev ? { ...prev, status } : null));
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*                            Order View Dialog                               */
+/* -------------------------------------------------------------------------- */
+
+function OrderViewDialog({
+  order,
+  onClose,
+  onStatusChange,
+}: {
+  order: DbOrderRecord;
+  onClose: () => void;
+  onStatusChange: (status: DbOrderRecord["status"]) => void;
+}) {
+  const { profile, showToast } = useShop();
+
+  const print = () => {
+    const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+      showToast("يرجى السماح بالنوافذ المنبثقة للطباعة");
       return;
     }
 
-    const items = (order.order_items ?? [])
+    const itemsRows = order.items
       .map(
         (item) => `
           <tr>
-            <td>
-              ${safeText(item.product_name)}
-              ${
-                item.variant_label
-                  ? ` — ${safeText(item.variant_label)}`
-                  : ""
-              }
-            </td>
-            <td>${Number(item.quantity ?? 0)}</td>
+            <td>${safeText(item.title)}</td>
+            <td>${safeText(item.quantity)}</td>
             <td>
               ${Number(item.unit_price ?? 0).toFixed(2)}
               ${safeText(order.currency)}
@@ -807,60 +935,104 @@ function AdminOrdersSection({
       )
       .join("");
 
-    win.document.write(`
+    const html = `
       <!DOCTYPE html>
       <html dir="rtl" lang="ar">
         <head>
-          <meta charset="utf-8">
-          <title>فاتورة ${safeText(order.order_number)}</title>
+          <meta charset="utf-8" />
+          <title>فاتورة طلب ${safeText(order.order_number)}</title>
           <style>
             body {
-              font-family: sans-serif;
+              font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
               padding: 32px;
+              color: #1a1a1a;
             }
-            h1 {
-              color: #87541f;
+            .header {
+              display: flex;
+              justify-content: space-between;
+              border-bottom: 2px solid #8B3A3A;
+              padding-bottom: 16px;
+              margin-bottom: 24px;
+            }
+            .brand {
+              font-size: 20px;
+              font-weight: bold;
+              color: #8B3A3A;
+            }
+            .meta {
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 16px;
+              background: #faf8f5;
+              padding: 16px;
+              border-radius: 8px;
+              margin-bottom: 24px;
+              font-size: 13px;
             }
             table {
               width: 100%;
               border-collapse: collapse;
-              margin-top: 16px;
+              margin-bottom: 24px;
             }
-            td, th {
-              border: 1px solid #ddd;
-              padding: 8px;
+            th, td {
+              border: 1px solid #e5e5e5;
+              padding: 10px;
               text-align: right;
+              font-size: 13px;
             }
             th {
-              background: #f5ebcd;
+              background: #8B3A3A;
+              color: white;
+            }
+            .totals {
+              width: 300px;
+              margin-right: auto;
+              font-size: 14px;
+            }
+            .totals div {
+              display: flex;
+              justify-content: space-between;
+              padding: 6px 0;
+            }
+            .grand-total {
+              border-top: 2px solid #8B3A3A;
+              font-weight: bold;
+              font-size: 16px;
+              color: #8B3A3A;
+            }
+            @media print {
+              body { padding: 0; }
             }
           </style>
         </head>
         <body>
-          <h1>${safeText(profile.name)} — فاتورة الطلب</h1>
+          <div class="header">
+            <div>
+              <div class="brand">${safeText(profile.name)}</div>
+              <div style="font-size: 12px; color: #666; margin-top: 4px;">
+                فاتورة شراء رسمية
+              </div>
+            </div>
+            <div style="text-align: left; font-size: 13px;">
+              <div><strong>رقم الطلب:</strong> ${safeText(order.order_number)}</div>
+              <div><strong>التاريخ:</strong> ${new Date(order.created_at).toLocaleDateString("ar-SA")}</div>
+            </div>
+          </div>
 
-          <p>
-            رقم الطلب:
-            <b>#${safeText(order.order_number)}</b>
-            |
-            التاريخ:
-            ${safeText(
-              new Date(order.created_at).toLocaleDateString("ar"),
-            )}
-            <br />
-
-            العميل:
-            ${safeText(order.customer_name)}
-            |
-            الهاتف:
-            ${safeText(order.customer_phone)}
-            <br />
-
-            العنوان:
-            ${safeText(order.city)}
-            —
-            ${safeText(order.address)}
-          </p>
+          <div class="meta">
+            <div>
+              <div><strong>العميل:</strong> ${safeText(order.customer_name)}</div>
+              <div><strong>الهاتف:</strong> ${safeText(order.customer_phone)}</div>
+              ${order.customer_email ? `<div><strong>البريد:</strong> ${safeText(order.customer_email)}</div>` : ""}
+            </div>
+            <div>
+              <div><strong>المدينة:</strong> ${safeText(order.city)}</div>
+              <div><strong>العنوان:</strong> ${safeText(order.address)}</div>
+              <div><strong>طريقة الدفع:</strong> ${
+                order.payment_method === "cod" ? "الدفع عند الاستلام" : "تحويل بنكي"
+              }</div>
+            </div>
+          </div>
 
           <table>
             <thead>
@@ -868,209 +1040,205 @@ function AdminOrdersSection({
                 <th>المنتج</th>
                 <th>الكمية</th>
                 <th>السعر</th>
-                <th>المجموع</th>
+                <th>الإجمالي</th>
               </tr>
             </thead>
             <tbody>
-              ${items}
+              ${itemsRows}
             </tbody>
           </table>
 
-          <p style="margin-top:16px;font-size:18px">
-            <b>
-              الإجمالي:
-              ${Number(order.total ?? 0).toFixed(2)}
-              ${safeText(order.currency)}
-            </b>
-            (يشمل توصيل:
-            ${Number(order.shipping ?? 0).toFixed(2)}
-            )
-          </p>
+          <div class="totals">
+            <div>
+              <span>المجموع الفرعي:</span>
+              <span>${Number(order.subtotal ?? 0).toFixed(2)} ${safeText(order.currency)}</span>
+            </div>
+            <div>
+              <span>رسوم التوصيل:</span>
+              <span>${Number(order.delivery_fee ?? 0).toFixed(2)} ${safeText(order.currency)}</span>
+            </div>
+            ${
+              order.discount_total && order.discount_total > 0
+                ? `<div><span>الخصم:</span><span>-${Number(order.discount_total).toFixed(2)} ${safeText(order.currency)}</span></div>`
+                : ""
+            }
+            <div class="grand-total">
+              <span>الإجمالي النهائي:</span>
+              <span>${Number(order.total ?? 0).toFixed(2)} ${safeText(order.currency)}</span>
+            </div>
+          </div>
+
+          ${
+            order.notes
+              ? `<div style="margin-top: 24px; padding: 12px; background: #fffbe6; border-radius: 6px; font-size: 12px;"><strong>ملاحظات العميل:</strong> ${safeText(order.notes)}</div>`
+              : ""
+          }
+
+          <script>
+            window.onload = function() {
+              window.print();
+            }
+          </script>
         </body>
       </html>
-    `);
+    `;
 
-    win.document.close();
-    win.print();
+    printWindow.document.write(html);
+    printWindow.document.close();
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <div className="relative max-w-sm flex-1">
-          <input
-            type="text"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="ابحث برقم الطلب أو اسم العميل..."
-            className="input-shop !rounded-full pr-10"
-          />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div className="card-shop max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6">
+        <div className="flex items-center justify-between border-b border-ink-100 pb-4">
+          <div>
+            <span className="font-mono text-xs font-bold text-brand-700">
+              #{order.order_number}
+            </span>
 
-          <Search
-            size={16}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-700/50"
-          />
+            <h3 className="text-lg font-bold">تفاصيل الطلب</h3>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="unstyled"
+              size="unstyled"
+              onClick={print}
+              className="btn-outline-gold flex items-center gap-1 px-3 py-1.5 text-xs"
+            >
+              <Printer size={14} />
+              <span>طباعة الفاتورة</span>
+            </Button>
+
+            <Button
+              variant="unstyled"
+              size="unstyled"
+              onClick={onClose}
+              className="btn-muted px-3 py-1.5 text-xs"
+            >
+              إغلاق
+            </Button>
+          </div>
         </div>
 
-        <Button
-          variant="unstyled"
-          size="unstyled"
-          type="button"
-          onClick={onRefresh}
-          className="btn-outline !py-2 text-xs"
-        >
-          تحديث
-        </Button>
-      </div>
+        <div className="mt-4 flex flex-col gap-4 text-sm">
+          <div className="grid grid-cols-1 gap-3 rounded-2xl bg-muted/60 p-4 sm:grid-cols-2">
+            <div>
+              <span className="text-xs text-ink-700/70">بيانات العميل:</span>
+              <p className="font-bold">{order.customer_name}</p>
+              <p className="font-mono text-xs" dir="ltr">
+                {order.customer_phone}
+              </p>
+              {order.customer_email && (
+                <p className="text-xs text-ink-700/80">
+                  {order.customer_email}
+                </p>
+              )}
+            </div>
 
-      {filtered.length === 0 && (
-        <p className="card-shop p-8 text-center text-ink-700/70">
-          لا توجد طلبات مطابقة.
-        </p>
-      )}
+            <div>
+              <span className="text-xs text-ink-700/70">العنوان والتوصيل:</span>
+              <p className="font-bold">{order.city}</p>
+              <p className="text-xs">{order.address}</p>
+              <p className="mt-1 text-xs text-brand-700 font-semibold">
+                {order.payment_method === "cod"
+                  ? "الدفع عند الاستلام"
+                  : "تحويل بنكي"}
+              </p>
+            </div>
+          </div>
 
-      {filtered.map((order) => (
-        <div key={order.id} className="card-shop overflow-hidden">
-          <Button
-            variant="unstyled"
-            size="unstyled"
-            type="button"
-            onClick={() =>
-              setExpanded(
-                expanded === order.id ? null : order.id,
-              )
-            }
-            className="flex w-full flex-wrap items-center justify-between gap-3 p-5 text-right hover:bg-muted/50"
-          >
-            <div className="flex flex-col gap-1">
-              <span className="font-extrabold text-brand-700">
-                #{order.order_number}
-              </span>
+          <div className="flex items-center justify-between">
+            <span className="font-bold">حالة الطلب:</span>
 
-              <span className="text-sm text-ink-700/70">
-                {order.customer_name} · {order.customer_phone}
+            <select
+              value={order.status}
+              onChange={(e) =>
+                onStatusChange(e.target.value as DbOrderRecord["status"])
+              }
+              className="input-shop w-auto py-1.5 text-xs font-semibold"
+            >
+              <option value="pending">قيد الانتظار</option>
+              <option value="processing">جاري التجهيز</option>
+              <option value="shipped">تم الشحن</option>
+              <option value="delivered">تم التسليم</option>
+              <option value="cancelled">ملغي</option>
+            </select>
+          </div>
+
+          <div>
+            <span className="mb-2 block font-bold">المنتجات المطلوبة:</span>
+
+            <div className="overflow-x-auto rounded-xl border border-ink-100">
+              <table className="table-shop">
+                <thead>
+                  <tr>
+                    <th>المنتج</th>
+                    <th>الكمية</th>
+                    <th>السعر</th>
+                    <th>الإجمالي</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {order.items.map((item, index) => (
+                    <tr key={index}>
+                      <td className="font-medium">{item.title}</td>
+                      <td>{item.quantity}</td>
+                      <td>
+                        {item.unit_price} {order.currency}
+                      </td>
+                      <td className="font-bold">
+                        {(item.unit_price * item.quantity).toFixed(2)}{" "}
+                        {order.currency}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1 rounded-xl bg-brand-50/50 p-4 text-xs font-medium text-ink-900">
+            <div className="flex justify-between">
+              <span>المجموع الفرعي:</span>
+              <span>
+                {order.subtotal} {order.currency}
               </span>
             </div>
 
-            <div className="flex items-center gap-3">
-              <span className="font-extrabold">
-                {price(Number(order.total))}
-              </span>
-
-              <StatusBadge status={order.status} />
-
-              <span className="text-xs text-ink-700/50">
-                {new Date(order.created_at).toLocaleDateString("ar")}
+            <div className="flex justify-between">
+              <span>رسوم التوصيل:</span>
+              <span>
+                {order.delivery_fee} {order.currency}
               </span>
             </div>
-          </Button>
 
-          {expanded === order.id && (
-            <div className="border-t border-ink-100 bg-muted/30 p-5">
-              <div className="mb-4 grid gap-2 text-sm sm:grid-cols-2">
-                <div>
-                  منطقة التوصيل: {order.zone_path ?? order.city}
-                </div>
-
-                <div>
-                  طريقة الدفع: {order.payment_label ?? order.payment_method}
-                </div>
-
-                <div>
-                  رسوم التوصيل: {price(Number(order.shipping ?? 0))}
-                </div>
-
-                {order.coupon_code && (
-                  <div>
-                    الكوبون: {order.coupon_code} — الخصم:
-                    {price(Number(order.discount ?? 0))}
-                  </div>
-                )}
-
-                <div>
-                  <span className="text-ink-700/70">المدينة:</span>{" "}
-                  {order.city}
-                </div>
-
-                <div>
-                  <span className="text-ink-700/70">العنوان:</span>{" "}
-                  {order.address}
-                </div>
-
-                {order.notes && (
-                  <div className="sm:col-span-2">
-                    <span className="text-ink-700/70">ملاحظات:</span>{" "}
-                    {order.notes}
-                  </div>
-                )}
+            {order.discount_total > 0 && (
+              <div className="flex justify-between text-destructive">
+                <span>الخصم:</span>
+                <span>
+                  -{order.discount_total} {order.currency}
+                </span>
               </div>
+            )}
 
-              <div className="flex flex-col gap-2">
-                {(order.order_items ?? []).map((item, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between rounded-xl bg-card px-4 py-2.5 text-sm"
-                  >
-                    <span className="font-semibold">
-                      {item.product_name}
-                    </span>
+            <div className="flex justify-between border-t border-ink-200/50 pt-2 text-sm font-bold text-brand-700">
+              <span>الإجمالي:</span>
+              <span>
+                {order.total} {order.currency}
+              </span>
+            </div>
+          </div>
 
-                    <span className="text-ink-700/70">
-                      {item.variant_label ?? "—"}
-                    </span>
-
-                    <span>×{item.quantity}</span>
-
-                    <span className="font-bold text-brand-700">
-                      {price(
-                        Number(item.unit_price) *
-                          Number(item.quantity),
-                      )}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-5 flex flex-wrap items-center gap-2">
-                {[
-                  "confirmed",
-                  "preparing",
-                  "shipped",
-                  "delivered",
-                  "cancelled",
-                ].map((status) => (
-                  <Button
-                    variant="unstyled"
-                    size="unstyled"
-                    key={status}
-                    type="button"
-                    onClick={() => changeStatus(order, status)}
-                    disabled={!canEdit || order.status === status}
-                    className={`rounded-full px-4 py-2 text-xs font-bold transition-all ${
-                      order.status === status
-                        ? "bg-ink-900 text-brand-300"
-                        : "bg-card text-ink-700 hover:bg-brand-100"
-                    }`}
-                  >
-                    {statusLabel(status)}
-                  </Button>
-                ))}
-
-                <Button
-                  variant="unstyled"
-                  size="unstyled"
-                  type="button"
-                  onClick={() => printInvoice(order)}
-                  className="btn-gold !px-4 !py-2 text-xs"
-                >
-                  <Printer size={14} />
-                  طباعة الفاتورة
-                </Button>
-              </div>
+          {order.notes && (
+            <div className="rounded-xl bg-muted/60 p-3 text-xs">
+              <span className="font-bold">ملاحظات العميل:</span>
+              <p className="mt-1">{order.notes}</p>
             </div>
           )}
         </div>
-      ))}
+      </div>
     </div>
   );
 }
@@ -1079,7 +1247,7 @@ function AdminOrdersSection({
 /*                              Reports Section                               */
 /* -------------------------------------------------------------------------- */
 
-function ReportsSection({
+export function ReportsSection({
   orders,
   revenue,
   cost,
@@ -1090,107 +1258,228 @@ function ReportsSection({
   revenue: number;
   cost: number;
   profit: number;
-  products: import("@/store/types").Product[];
+  products: any[];
 }) {
   const { price } = useShop();
 
+  const [dateFilter, setDateFilter] = useState<"all" | "today" | "week" | "month">("all");
+
   const now = new Date();
-  const today = localDateKey(now);
-  const month = today.slice(0, 7);
-  const year = now.getFullYear();
+  const todayKey = localDateKey(now);
 
-  const revOn = (
-    predicate: (order: DbOrderRecord) => boolean,
-  ) =>
-    orders
-      .filter(
-        (order) =>
-          order.status !== "cancelled" && predicate(order),
-      )
-      .reduce(
-        (sum, order) => sum + Number(order.total),
-        0,
-      );
+  const startOfWeek = new Date(now);
+  startOfWeek.setDate(now.getDate() - 7);
 
-  const profitByProduct = new Map<string, number>();
+  const startOfMonth = new Date(now);
+  startOfMonth.setDate(now.getDate() - 30);
 
-  orders
-    .filter((order) => order.status !== "cancelled")
-    .forEach((order) =>
-      (order.order_items ?? []).forEach((item) => {
-        const itemProfit =
-          Number(item.unit_price) - Number(item.unit_cost);
+  const filteredOrders = orders.filter((o) => {
+    if (dateFilter === "all") return true;
 
-        profitByProduct.set(
-          item.product_name,
-          (profitByProduct.get(item.product_name) ?? 0) +
-            itemProfit * Number(item.quantity),
-        );
-      }),
-    );
+    const orderKey = orderDateKey(o.created_at);
+    if (!orderKey) return false;
 
-  const topProfit = [...profitByProduct.entries()]
-    .sort((a, b) => b[1] - a[1])
+    if (dateFilter === "today") {
+      return orderKey === todayKey;
+    }
+
+    if (dateFilter === "week") {
+      return new Date(o.created_at) >= startOfWeek;
+    }
+
+    if (dateFilter === "month") {
+      return new Date(o.created_at) >= startOfMonth;
+    }
+
+    return true;
+  });
+
+  const periodDelivered = filteredOrders.filter(
+    (o) => o.status === "delivered",
+  );
+
+  const periodRevenue = periodDelivered.reduce(
+    (sum, o) => sum + (o.total || 0),
+    0,
+  );
+
+  const periodCost = periodDelivered.reduce(
+    (sum, o) => sum + (o.cost_total || 0),
+    0,
+  );
+
+  const periodProfit = periodRevenue - periodCost;
+
+  const itemSalesMap = new Map<
+    string,
+    { title: string; count: number; revenue: number }
+  >();
+
+  periodDelivered.forEach((o) => {
+    o.items.forEach((item) => {
+      const existing = itemSalesMap.get(item.product_id) ?? {
+        title: item.title,
+        count: 0,
+        revenue: 0,
+      };
+
+      existing.count += item.quantity;
+      existing.revenue += item.unit_price * item.quantity;
+
+      itemSalesMap.set(item.product_id, existing);
+    });
+  });
+
+  const topSelling = Array.from(itemSalesMap.values())
+    .sort((a, b) => b.count - a.count)
     .slice(0, 5);
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          icon={<TrendingUp size={22} />}
-          label="مبيعات اليوم"
-          value={price(
-            revOn(
-              (order) =>
-                orderDateKey(order.created_at) === today,
-            ),
-          )}
-        />
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-bold">تقارير المبيعات والأرباح</h3>
 
-        <StatCard
-          icon={<TrendingUp size={22} />}
-          label="مبيعات الشهر"
-          value={price(
-            revOn(
-              (order) =>
-                orderDateKey(order.created_at).slice(0, 7) === month,
-            ),
-          )}
-        />
+        <div className="flex items-center gap-2">
+          <Button
+            variant="unstyled"
+            size="unstyled"
+            onClick={() => setDateFilter("all")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+              dateFilter === "all" ? "bg-brand-700 text-white" : "btn-muted"
+            }`}
+          >
+            الكل
+          </Button>
 
-        <StatCard
-          icon={<TrendingUp size={22} />}
-          label="مبيعات السنة"
-          value={price(
-            revOn(
-              (order) => {
-                const date = new Date(order.created_at);
+          <Button
+            variant="unstyled"
+            size="unstyled"
+            onClick={() => setDateFilter("today")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+              dateFilter === "today" ? "bg-brand-700 text-white" : "btn-muted"
+            }`}
+          >
+            اليوم
+          </Button>
 
-                return (
-                  !Number.isNaN(date.getTime()) &&
-                  date.getFullYear() === year
-                );
-              },
-            ),
-          )}
-        />
+          <Button
+            variant="unstyled"
+            size="unstyled"
+            onClick={() => setDateFilter("week")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+              dateFilter === "week" ? "bg-brand-700 text-white" : "btn-muted"
+            }`}
+          >
+            آخر 7 أيام
+          </Button>
 
-        <StatCard
-          icon={<BarChart3 size={22} />}
-          label="صافي الأرباح"
-          value={price(profit)}
-          accent
-        />
+          <Button
+            variant="unstyled"
+            size="unstyled"
+            onClick={() => setDateFilter("month")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+              dateFilter === "month" ? "bg-brand-700 text-white" : "btn-muted"
+            }`}
+          >
+            آخر 30 يوماً
+          </Button>
+        </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="card-shop p-5">
+          <span className="text-xs text-ink-700/70">
+            مبيعات الفترة (الطلبات المسلّمة)
+          </span>
+
+          <p className="mt-2 text-2xl font-black text-emerald-600">
+            {price(periodRevenue)}
+          </p>
+
+          <span className="mt-1 block text-xs text-ink-700/60">
+            عدد الطلبات المسلّمة: {periodDelivered.length}
+          </span>
+        </div>
+
+        <div className="card-shop p-5">
+          <span className="text-xs text-ink-700/70">
+            تكلفة البضاعة المباعة
+          </span>
+
+          <p className="mt-2 text-2xl font-black text-destructive">
+            {price(periodCost)}
+          </p>
+
+          <span className="mt-1 block text-xs text-ink-700/60">
+            بحسب أسعار التكلفة المسجلة
+          </span>
+        </div>
+
+        <div className="card-shop p-5">
+          <span className="text-xs text-ink-700/70">
+            صافي أرباح الفترة
+          </span>
+
+          <p className="mt-2 text-2xl font-black text-brand-700">
+            {price(periodProfit)}
+          </p>
+
+          <span className="mt-1 block text-xs text-ink-700/60">
+            هامش الربح:{" "}
+            {periodRevenue > 0
+              ? `${((periodProfit / periodRevenue) * 100).toFixed(1)}%`
+              : "0%"}
+          </span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="card-shop p-6">
-          <h3 className="mb-4 font-bold">ملخص الأرباح</h3>
+          <h4 className="mb-4 text-base font-bold">المنتجات الأكثر مبيعاً</h4>
+
+          {topSelling.length === 0 ? (
+            <p className="py-8 text-center text-sm text-ink-700/70">
+              لا توجد مبيعات مسلّمة في الفترة المحددة
+            </p>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {topSelling.map((item, index) => (
+                <div
+                  key={index}
+                  className="flex items-center justify-between border-b border-ink-100 pb-2 text-sm last:border-none"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-6 w-6 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">
+                      {index + 1}
+                    </span>
+
+                    <span className="font-semibold">{item.title}</span>
+                  </div>
+
+                  <div className="flex items-center gap-4 text-xs">
+                    <span className="text-ink-700/70">
+                      {item.count} قطعة
+                    </span>
+
+                    <span className="font-bold text-brand-700">
+                      {price(item.revenue)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="card-shop p-6">
+          <h4 className="mb-4 text-base font-bold">الملخص المالي الشامل</h4>
 
           <div className="flex flex-col gap-3 text-sm">
             <div className="flex justify-between">
-              <span>إجمالي المبيعات</span>
-              <span className="font-bold">{price(revenue)}</span>
+              <span>إجمالي المبيعات منذ البداية</span>
+              <span className="font-bold text-emerald-600">
+                {price(revenue)}
+              </span>
             </div>
 
             <div className="flex justify-between">
@@ -1207,68 +1496,12 @@ function ReportsSection({
               </span>
             </div>
 
-            <div className="flex justify-between">
-              <span>المصروفات (تسجيل يدوي)</span>
-              <span className="font-bold">—</span>
-            </div>
-
-            <div className="flex justify-between">
-              <span>صافي الأرباح بعد المصروفات</span>
-              <span className="font-extrabold">{price(profit)}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="card-shop p-6">
-          <h3 className="mb-4 font-bold">
-            المنتجات الأكثر ربحاً
-          </h3>
-
-          {topProfit.length === 0 ? (
-            <p className="text-sm text-ink-700/70">
-              لا توجد بيانات بعد.
+            <p className="mt-4 rounded-xl bg-muted/60 p-3 text-xs leading-relaxed text-ink-700/70">
+              * يتم حساب الأرباح بناءً على الطلبات التي وصلت حالتها إلى
+              «تم التسليم» فقط لضمان دقة الأرقام وعدم احتساب المرتجعات أو
+              الملغاة.
             </p>
-          ) : (
-            <div className="flex flex-col gap-2 text-sm">
-              {topProfit.map(([name, amount]) => (
-                <div
-                  key={name}
-                  className="flex justify-between rounded-xl bg-muted/60 px-4 py-2.5"
-                >
-                  <span className="font-semibold">{name}</span>
-
-                  <span className="font-bold text-brand-700">
-                    {price(amount)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="card-shop p-6">
-        <h3 className="mb-4 font-bold">تقرير المخزون</h3>
-
-        <div className="flex flex-col gap-2 text-sm">
-          {products.slice(0, 10).map((product) => (
-            <div
-              key={product.id}
-              className="flex justify-between rounded-xl bg-muted/60 px-4 py-2.5"
-            >
-              <span className="font-semibold">{product.name}</span>
-
-              <span
-                className={
-                  product.inStock
-                    ? "font-bold text-success"
-                    : "font-bold text-destructive"
-                }
-              >
-                {product.inStock ? "متوفر" : "نافد"}
-              </span>
-            </div>
-          ))}
+          </div>
         </div>
       </div>
     </div>
@@ -1282,294 +1515,222 @@ function ReportsSection({
 function MarketingSection() {
   const { showToast } = useShop();
 
-  const [settings, setSettings] = useState<Record<string, unknown>>({});
-  const [pixelId, setPixelId] = useState("");
-  const [gaId, setGaId] = useState("");
+  const [snapPixel, setSnapPixel] = useState("");
+  const [tiktokPixel, setTiktokPixel] = useState("");
+  const [metaPixel, setMetaPixel] = useState("");
+  const [googleAnalytics, setGoogleAnalytics] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    let active = true;
-
-    dbFetchSettings()
-      .then((result) => {
-        if (!active) return;
-
-        setSettings(result);
-
-        const marketing = result["marketing"] as
-          | { pixelId?: string; gaId?: string }
-          | undefined;
-
-        setPixelId(marketing?.pixelId ?? "");
-        setGaId(marketing?.gaId ?? "");
-      })
-      .catch(() => {
-        if (active) {
-          showToast("تعذر تحميل إعدادات التسويق");
-        }
-      });
-
-    return () => {
-      active = false;
-    };
+    dbFetchSettings().then((s) => {
+      setSnapPixel(s.snap_pixel ?? "");
+      setTiktokPixel(s.tiktok_pixel ?? "");
+      setMetaPixel(s.meta_pixel ?? "");
+      setGoogleAnalytics(s.google_analytics ?? "");
+    });
   }, []);
 
   const save = async () => {
-    const ok = await dbSaveSetting("marketing", {
-      pixelId,
-      gaId,
+    setSaving(true);
+
+    const ok = await dbSaveSetting("pixels", {
+      snap_pixel: snapPixel.trim(),
+      tiktok_pixel: tiktokPixel.trim(),
+      meta_pixel: metaPixel.trim(),
+      google_analytics: googleAnalytics.trim(),
     });
 
-    showToast(
-      ok ? "تم حفظ إعدادات التسويق" : "تعذر الحفظ",
-    );
+    setSaving(false);
 
     if (ok) {
-      setSettings((current) => ({
-        ...current,
-        marketing: { pixelId, gaId },
-      }));
+      showToast("تم حفظ معرفات التتبع والإعلانات");
+    } else {
+      showToast("تعذر حفظ الإعدادات");
     }
   };
 
   return (
     <div className="card-shop mx-auto flex max-w-xl flex-col gap-5 p-6">
-      <h3 className="text-xl font-bold">
-        التسويق والإعلانات
-      </h3>
+      <div>
+        <h3 className="text-xl font-bold">بكسل التتبع والمنصات الإعلانية</h3>
 
-      <p className="text-sm text-ink-700/70">
-        معرّفات التسويق محفوظة؛ التتبع التلقائي لم يكن موصولاً في الملف المرفق.
-      </p>
-
-      <label className="flex flex-col gap-2 text-sm font-semibold">
-        Meta Pixel ID
-
-        <input
-          type="text"
-          value={pixelId}
-          onChange={(event) => setPixelId(event.target.value)}
-          className="input-shop"
-          dir="ltr"
-          placeholder="1234567890"
-        />
-      </label>
-
-      <label className="flex flex-col gap-2 text-sm font-semibold">
-        Google Analytics (GA4) ID
-
-        <input
-          type="text"
-          value={gaId}
-          onChange={(event) => setGaId(event.target.value)}
-          className="input-shop"
-          dir="ltr"
-          placeholder="G-XXXXXXX"
-        />
-      </label>
-
-      <Button
-        variant="unstyled"
-        size="unstyled"
-        type="button"
-        onClick={save}
-        className="btn-gold"
-      >
-        <Save size={16} />
-        حفظ الإعدادات
-      </Button>
-
-      {Boolean(settings["marketing"]) && (
-        <p className="text-center text-xs text-success">
-          الإعدادات محفوظة مسبقاً
+        <p className="mt-1 text-xs text-ink-700/70">
+          أدخل معرّفات التتبع لمنصات التواصل لقياس أداء الحملات التسويقية
         </p>
-      )}
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <div>
+          <label className="mb-1 block text-xs font-semibold">
+            سناب شات بكسل (Snapchat Pixel ID)
+          </label>
+
+          <input
+            type="text"
+            value={snapPixel}
+            onChange={(e) => setSnapPixel(e.target.value)}
+            placeholder="مثال: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+            className="input-shop"
+            dir="ltr"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-semibold">
+            تيك توك بكسل (TikTok Pixel ID)
+          </label>
+
+          <input
+            type="text"
+            value={tiktokPixel}
+            onChange={(e) => setTiktokPixel(e.target.value)}
+            placeholder="مثال: C1234567890ABCDEF"
+            className="input-shop"
+            dir="ltr"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-semibold">
+            ميتا بكسل - فيسبوك وإنستغرام (Meta Pixel ID)
+          </label>
+
+          <input
+            type="text"
+            value={metaPixel}
+            onChange={(e) => setMetaPixel(e.target.value)}
+            placeholder="مثال: 123456789012345"
+            className="input-shop"
+            dir="ltr"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-semibold">
+            معرف تحليلات جوجل (Google Analytics 4 - Measurement ID)
+          </label>
+
+          <input
+            type="text"
+            value={googleAnalytics}
+            onChange={(e) => setGoogleAnalytics(e.target.value)}
+            placeholder="مثال: G-XXXXXXXXXX"
+            className="input-shop"
+            dir="ltr"
+          />
+        </div>
+
+        <Button
+          variant="unstyled"
+          size="unstyled"
+          onClick={save}
+          disabled={saving}
+          className="btn-gold mt-2 flex items-center justify-center gap-2"
+        >
+          <Save size={18} />
+          <span>{saving ? "جارٍ الحفظ..." : "حفظ معرفات التتبع"}</span>
+        </Button>
+      </div>
     </div>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/*                             WhatsApp Section                               */
+/*                              WhatsApp Section                              */
 /* -------------------------------------------------------------------------- */
 
 function WhatsAppSection() {
   const { showToast } = useShop();
 
   const [phone, setPhone] = useState("");
-  const [phoneId, setPhoneId] = useState("");
-  const [wabaId, setWabaId] = useState("");
-  const [tokenSet, setTokenSet] = useState(false);
-  const [enabled, setEnabled] = useState(true);
-  const [invoicesEnabled, setInvoicesEnabled] = useState(true);
+  const [orderTemplate, setOrderTemplate] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    let active = true;
-
-    dbFetchSettings()
-      .then((settings) => {
-        if (!active) return;
-
-        const whatsapp = settings["whatsapp"] as
-          | {
-              phone?: string;
-              phoneId?: string;
-              wabaId?: string;
-              tokenSet?: boolean;
-              enabled?: boolean;
-              invoicesEnabled?: boolean;
-            }
-          | undefined;
-
-        if (whatsapp) {
-          setPhone(whatsapp.phone ?? "");
-          setPhoneId(whatsapp.phoneId ?? "");
-          setWabaId(whatsapp.wabaId ?? "");
-          setTokenSet(Boolean(whatsapp.tokenSet));
-          setEnabled(whatsapp.enabled ?? true);
-          setInvoicesEnabled(
-            whatsapp.invoicesEnabled ?? true,
-          );
-        }
-      })
-      .catch(() => {
-        if (active) {
-          showToast("تعذر تحميل إعدادات واتساب");
-        }
-      });
-
-    return () => {
-      active = false;
-    };
+    dbFetchSettings().then((s) => {
+      setPhone(s.whatsapp_number ?? "");
+      setOrderTemplate(
+        s.whatsapp_order_msg ??
+          "مرحباً، أود متابعة طلبي رقم: {order_number}",
+      );
+    });
   }, []);
 
   const save = async () => {
+    setSaving(true);
+
     const ok = await dbSaveSetting("whatsapp", {
-      phone,
-      phoneId,
-      wabaId,
-      tokenSet,
-      enabled,
-      invoicesEnabled,
+      whatsapp_number: phone.trim(),
+      whatsapp_order_msg: orderTemplate.trim(),
     });
 
-    showToast(
-      ok ? "تم حفظ إعدادات واتساب" : "تعذر الحفظ",
-    );
+    setSaving(false);
+
+    if (ok) {
+      showToast("تم حفظ إعدادات واتساب");
+    } else {
+      showToast("تعذر حفظ الإعدادات");
+    }
   };
-
-  const digits = phone.replace(/\D/g, "");
-
-  const testLink =
-    digits.length >= 7 && digits.length <= 15
-      ? `https://wa.me/${digits}?text=${encodeURIComponent(
-          "رسالة تجريبية من الشامي ستور للعطور والتجميل",
-        )}`
-      : null;
 
   return (
     <div className="card-shop mx-auto flex max-w-xl flex-col gap-5 p-6">
-      <h3 className="flex items-center gap-2 text-xl font-bold">
-        <MessageCircle size={20} className="text-success" />
-        إعدادات واتساب
-      </h3>
+      <div>
+        <h3 className="text-xl font-bold">ربط وإشعارات واتساب</h3>
 
-      <label className="flex flex-col gap-2 text-sm font-semibold">
-        رقم واتساب المتجر
+        <p className="mt-1 text-xs text-ink-700/70">
+          تخصيص رقم خدمة العملاء ورسائل الطلبات التي تُرسل عبر واتساب
+        </p>
+      </div>
 
-        <input
-          type="tel"
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-          className="input-shop"
-          dir="ltr"
-          placeholder="9677xxxxxxxx"
-        />
-      </label>
+      <div className="flex flex-col gap-4">
+        <div>
+          <label className="mb-1 block text-xs font-semibold">
+            رقم واتساب المعتمد (مع المفتاح الدولي بدون + أو أصفار)
+          </label>
 
-      <label className="flex flex-col gap-2 text-sm font-semibold">
-        WhatsApp Phone Number ID
+          <input
+            type="text"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="مثال: 967770000000 أو 966500000000"
+            className="input-shop"
+            dir="ltr"
+          />
 
-        <input
-          type="text"
-          value={phoneId}
-          onChange={(event) => setPhoneId(event.target.value)}
-          className="input-shop"
-          dir="ltr"
-        />
-      </label>
-
-      <label className="flex flex-col gap-2 text-sm font-semibold">
-        WhatsApp Business Account ID
-
-        <input
-          type="text"
-          value={wabaId}
-          onChange={(event) => setWabaId(event.target.value)}
-          className="input-shop"
-          dir="ltr"
-        />
-      </label>
-
-      <label className="flex flex-col gap-2 text-sm font-semibold">
-        Access Token
-
-        <div className="flex items-center gap-2 rounded-2xl border border-ink-100 bg-card px-4 py-3 text-sm">
-          <Lock size={14} className="text-brand-600" />
-
-          {tokenSet
-            ? "المفتاح محفوظ بأمان على الخادم"
-            : "لم يُضف بعد — يُحفظ عبر متغيرات بيئة الخادم (WHATSAPP_TOKEN)"}
+          <span className="mt-1 block text-[11px] text-ink-700/60">
+            يُستخدم في زر المساعدة السريعة وتواصل العملاء
+          </span>
         </div>
-      </label>
 
-      <label className="flex items-center justify-between rounded-2xl bg-muted/60 p-4 text-sm font-bold">
-        إشعارات الطلبات الجديدة
+        <div>
+          <label className="mb-1 block text-xs font-semibold">
+            قالب رسالة الاستفسار عن الطلب
+          </label>
 
-        <input
-          type="checkbox"
-          checked={enabled}
-          onChange={(event) => setEnabled(event.target.checked)}
-          className="h-5 w-5 accent-brand-500"
-        />
-      </label>
+          <textarea
+            value={orderTemplate}
+            onChange={(e) => setOrderTemplate(e.target.value)}
+            rows={3}
+            className="input-shop leading-relaxed"
+          />
 
-      <label className="flex items-center justify-between rounded-2xl bg-muted/60 p-4 text-sm font-bold">
-        إرسال الفواتير للعملاء عبر واتساب
+          <span className="mt-1 block text-[11px] text-ink-700/60">
+            استخدم المتغير {"{order_number}"} وسيتم استبداله برقم الطلب تلقائياً
+          </span>
+        </div>
 
-        <input
-          type="checkbox"
-          checked={invoicesEnabled}
-          onChange={(event) =>
-            setInvoicesEnabled(event.target.checked)
-          }
-          className="h-5 w-5 accent-brand-500"
-        />
-      </label>
-
-      {testLink && (
-        <a
-          href={testLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn-outline text-xs"
+        <Button
+          variant="unstyled"
+          size="unstyled"
+          onClick={save}
+          disabled={saving}
+          className="btn-gold mt-2 flex items-center justify-center gap-2"
         >
-          اختبار الاتصال عبر واتساب (يتطلب ضغطاً منك)
-        </a>
-      )}
-
-      <Button
-        variant="unstyled"
-        size="unstyled"
-        type="button"
-        onClick={save}
-        className="btn-gold"
-      >
-        <Save size={16} />
-        حفظ الإعدادات
-      </Button>
-
-      <p className="text-sm text-muted-foreground">
-        الإرسال التلقائي غير مفعّل؛ رابط المحادثة متاح.
-      </p>
+          <Save size={18} />
+          <span>{saving ? "جارٍ الحفظ..." : "حفظ إعدادات واتساب"}</span>
+        </Button>
+      </div>
     </div>
   );
 }
@@ -1628,4 +1789,4 @@ function SettingsSection({
       </p>
     </div>
   );
-        }
+}
