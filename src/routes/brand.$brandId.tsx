@@ -11,5 +11,19 @@ function Page() {
   const { brandId } = Route.useParams();
   const { products, catalog } = useShop();
   const brand = catalog.brands.find((b) => b.id === brandId);
-  return <ProductsGrid title={brand?.name ?? "الماركة"} kicker="الماركات" products={products.filter((p) => p.brandId === brandId || (!p.brandId && p.brand === brand?.name))} />;
+  const brandProducts = brand
+    ? products.filter(
+        (p) =>
+          p.isActive !== false &&
+          (p.brandId === brand.id || (!p.brandId && p.brand === brand.name)),
+      )
+    : [];
+  return (
+    <ProductsGrid
+      title={brand?.name ?? "الماركة غير متوفرة"}
+      kicker="الماركات"
+      products={brandProducts}
+      showCount
+    />
+  );
 }

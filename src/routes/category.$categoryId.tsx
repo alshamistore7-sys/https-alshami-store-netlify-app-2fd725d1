@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useShop } from "@/store/context/ShopContext";
 import { categoryBranch } from "@/store/lib/catalog-rules";
@@ -19,10 +19,25 @@ import {
   ChevronLeft,
 } from "lucide-react";
 
+const sortValues = ["default", "price-asc", "price-desc", "rating"] as const;
+type Sort = (typeof sortValues)[number];
+type CategorySearch = { sub?: string; sort?: Sort };
+
+const PAGE_SIZE = 24;
+
 export const Route = createFileRoute("/category/$categoryId")({
+  // القسم الفرعي والترتيب محفوظان في الرابط حتى يبقى التصفّح والرجوع صحيحين
+  validateSearch: (search: Record<string, unknown>): CategorySearch => {
+    const sub = search["sub"];
+    const sort = sortValues.find((value) => value === search["sort"]);
+    return {
+      ...(typeof sub === "string" && sub ? { sub } : {}),
+      ...(sort && sort !== "default" ? { sort } : {}),
+    };
+  },
   head: ({ params, matches }) =>
     pageHead(
-      "قسم " + params.categoryId,
+      params.categoryId === "all" ? "جميع المنتجات" : "قسم " + params.categoryId,
       "تسوّق منتجات الشامي ستور للعطور والتجميل حسب القسم",
       false,
       profileFromMatches(matches),
@@ -60,31 +75,50 @@ function getSubIcon(name: string) {
 
 function CategoryPage() {
   const { categoryId } = Route.useParams();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const { products, categories } = useShop();
 
+  const isAll = categoryId === "all";
   const currentCat = categories.find((c) => c.id === categoryId);
-  const catTitle = currentCat?.name ?? (categoryId === "all" ? "جميع المنتجات" : "منتجات القسم");
+  const unknownCategory = !isAll && !currentCat;
+  const catTitle = currentCat?.name ?? (isAll ? "جميع المنتجات" : "القسم غير موجود");
 
-  // الأقسام الفرعية التابعة لهذا القسم
-  const subcategories = useMemo(() => {
-    return categories.filter((c) => c.parent_id === categoryId);
-  }, [categories, categoryId]);
+  // في «جميع المنتجات» نعرض الأقسام الرئيسية، وداخل القسم نعرض أقسامه الفرعية
+  const chips = useMemo(
+    () => categories.filter((c) => (isAll ? !c.parent_id : c.parent_id === categoryId)),
+    [categories, categoryId, isAll],
+  );
 
-  // القسم الفرعي المختار للفلترة الفورية
-  const [selectedSub, setSelectedSub] = useState<string>("all");
-  const [sort, setSort] = useState<"default" | "price-asc" | "price-desc" | "rating">("default");
+  // القسم الفرعي من الرابط، ويُتجاهل إن لم يكن تابعاً لهذا القسم
+  const selectedSub =
+    !isAll && search.sub && chips.some((c) => c.id === search.sub) ? search.sub : "all";
+  const sort: Sort = search.sort ?? "default";
 
-  // تصفية المنتجات فورياً
+  const setFilters = (next: { sub?: string; sort?: Sort }) => {
+    const sub = "sub" in next ? next.sub : selectedSub;
+    const nextSort = next.sort ?? sort;
+    void navigate({
+      to: ".",
+      search: {
+        ...(sub && sub !== "all" ? { sub } : {}),
+        ...(nextSort !== "default" ? { sort: nextSort } : {}),
+      },
+      replace: true,
+      resetScroll: false,
+    });
+  };
+
   const filteredProducts = useMemo(() => {
-    let list = products.filter((p) => {
-      if (categoryId !== "all") {
-        const branch = categoryBranch(categoryId, categories);
-        const inCat = branch.has(p.category) || branch.has(p.subcategoryId ?? "");
-        if (!inCat) return false;
-      }
-      if (selectedSub !== "all") {
-        return p.category === selectedSub || p.subcategoryId === selectedSub;
-      }
+    const branch = isAll ? null : categoryBranch(categoryId, categories);
+    const subBranch = selectedSub === "all" ? null : categoryBranch(selectedSub, categories);
+    const inBranch = (ids: Set<string>, p: (typeof products)[number]) =>
+      ids.has(p.category) || ids.has(p.subcategoryId ?? "");
+
+    const list = products.filter((p) => {
+      if (p.isActive === false) return false;
+      if (branch && !inBranch(branch, p)) return false;
+      if (subBranch && !inBranch(subBranch, p)) return false;
       return true;
     });
 
@@ -93,10 +127,34 @@ function CategoryPage() {
     if (sort === "rating") list.sort((a, b) => b.rating - a.rating);
 
     return list;
-  }, [products, categoryId, categories, selectedSub, sort]);
+  }, [products, categoryId, categories, selectedSub, sort, isAll]);
+
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  useEffect(() => setVisibleCount(PAGE_SIZE), [categoryId, selectedSub, sort]);
+
+  const chipClass = (active: boolean) =>
+    `flex min-w-[78px] shrink-0 flex-col items-center justify-center rounded-[14px] p-[10px_6px] transition-all active:scale-95 ${
+      active
+        ? "border border-[#157a7d] bg-[#e7f5f6] shadow-sm"
+        : "border border-[#e0f0f2] bg-[#f2f9fa] hover:border-[#bde3e7]"
+    }`;
+  const chipBody = (name: string, Icon: typeof Layers, image?: string | null) => (
+    <>
+      <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[#d9f0f2] text-[#0f5e61]">
+        {image ? (
+          <img src={image} alt="" loading="lazy" className="h-full w-full object-cover" />
+        ) : (
+          <Icon size={18} />
+        )}
+      </div>
+      <span className="mt-1 line-clamp-1 text-center text-[0.72rem] font-bold text-[#1b2224]">
+        {name}
+      </span>
+    </>
+  );
 
   return (
-    <div className="min-h-screen bg-[#fcfdfd] py-4 pb-28 lg:py-8">
+    <div className="min-h-screen bg-[#f8fbfc] py-4 pb-28 lg:py-8">
       <div className="container-shop">
         {/* مسار التنقل الصغير */}
         <div className="mb-3 flex items-center gap-1.5 text-[11px] font-bold text-[#7b8a8e]">
@@ -104,110 +162,139 @@ function CategoryPage() {
             الرئيسية
           </Link>
           <ChevronLeft size={12} />
-          <span className="text-[#0e2c2f]">{catTitle}</span>
+          <span className="text-[#1b2224]">{catTitle}</span>
         </div>
 
-        {/* عنوان القسم الرئيسي بتصميم هادئ */}
+        {/* عنوان القسم وعدد منتجاته */}
         <div className="mb-4">
-          <h1 className="text-xl font-black text-[#0e2c2f] sm:text-2xl">
-            {catTitle}
-          </h1>
+          <h1 className="text-xl font-black text-[#6e2246] sm:text-2xl">{catTitle}</h1>
+          {currentCat?.description && (
+            <p className="mt-1 text-xs leading-relaxed text-[#7b8a8e]">{currentCat.description}</p>
+          )}
           <div className="mt-1.5 h-0.5 w-12 rounded-full bg-[#157a7d]" />
         </div>
 
-        {/* بطاقات الأقسام الفرعية بالأيقونات */}
-        {subcategories.length > 0 && (
-          <div className="mb-6">
-            <div className="no-scrollbar flex items-center gap-2.5 overflow-x-auto pb-2 pt-1">
-              {/* بطاقة الكل */}
-              <button
-                type="button"
-                onClick={() => setSelectedSub("all")}
-                className={`flex min-w-[72px] shrink-0 flex-col items-center justify-center rounded-[14px] p-[10px_6px] transition-all active:scale-95 ${
-                  selectedSub === "all"
-                    ? "border border-[#157a7d] bg-[#e7f5f6] shadow-sm"
-                    : "border border-[#e0f0f2] bg-[#f2f9fa] hover:border-[#bde3e7]"
-                }`}
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#d9f0f2] text-[#0f5e61]">
-                  <Layers size={18} />
-                </div>
-                <span className="mt-1 text-center font-['Cairo'] text-[0.72rem] font-bold text-[#1f2a2d]">
-                  الكل
-                </span>
-              </button>
-
-              {/* بطاقات باقي الأقسام الفرعية */}
-              {subcategories.map((sub) => {
-                const Icon = getSubIcon(sub.name);
-                const active = selectedSub === sub.id;
-                return (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => setSelectedSub(sub.id)}
-                    className={`flex min-w-[78px] shrink-0 flex-col items-center justify-center rounded-[14px] p-[10px_6px] transition-all active:scale-95 ${
-                      active
-                        ? "border border-[#157a7d] bg-[#e7f5f6] shadow-sm"
-                        : "border border-[#e0f0f2] bg-[#f2f9fa] hover:border-[#bde3e7]"
-                    }`}
-                  >
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#d9f0f2] text-[#0f5e61]">
-                      <Icon size={18} />
-                    </div>
-                    <span className="mt-1 line-clamp-1 text-center font-['Cairo'] text-[0.72rem] font-bold text-[#1f2a2d]">
-                      {sub.name}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* شريط الفلترة والترتيب */}
-        <div className="mb-6 flex items-center justify-between rounded-xl border border-[#e6eef0] bg-[#f2f9fa] px-3 py-2 text-xs font-bold text-[#0f5e61]">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal size={15} />
-            <span>{filteredProducts.length} منتج</span>
-          </div>
-
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as typeof sort)}
-            className="rounded-lg border border-[#d2e5e8] bg-white px-2.5 py-1 text-xs font-bold text-[#1f2a2d] focus:outline-none"
-            aria-label="ترتيب المنتجات"
-          >
-            <option value="default">الترتيب: الافتراضي</option>
-            <option value="rating">الأعلى تقييماً</option>
-            <option value="price-asc">السعر: من الأقل للأعلى</option>
-            <option value="price-desc">السعر: من الأعلى للأقل</option>
-          </select>
-        </div>
-
-        {/* شبكة المنتجات أو الحالة الفارغة */}
-        {filteredProducts.length === 0 ? (
-          <div className="mx-auto max-w-sm rounded-2xl border border-[#e5eff1] bg-white p-8 text-center shadow-sm">
+        {unknownCategory ? (
+          <div className="mx-auto max-w-sm rounded-2xl border border-[#e6eef0] bg-white p-8 text-center shadow-sm">
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#f2f9fa] text-[#157a7d]">
               <Layers size={24} />
             </div>
-            <p className="text-sm font-bold text-[#0e2c2f]">
-              لا توجد منتجات في هذا القسم الفرعي حالياً
-            </p>
-            <button
-              type="button"
-              onClick={() => setSelectedSub("all")}
+            <p className="text-sm font-bold text-[#1b2224]">هذا القسم غير متوفر حالياً</p>
+            <Link
+              to="/category/all"
               className="mt-4 inline-flex rounded-xl bg-[#157a7d] px-4 py-2 text-xs font-bold text-white hover:bg-[#0f5e61]"
             >
-              عرض كل منتجات القسم
-            </button>
+              عرض كل المنتجات
+            </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {filteredProducts.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
+          <>
+            {/* بطاقات الأقسام */}
+            {chips.length > 0 && (
+              <div className="mb-6">
+                <div className="no-scrollbar flex items-center gap-2.5 overflow-x-auto pb-2 pt-1">
+                  {isAll ? (
+                    chips.map((cat) => (
+                      <Link key={cat.id} to={`/category/${cat.id}`} className={chipClass(false)}>
+                        {chipBody(cat.name, getSubIcon(cat.name), cat.image)}
+                      </Link>
+                    ))
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        aria-pressed={selectedSub === "all"}
+                        onClick={() => setFilters({ sub: "all" })}
+                        className={chipClass(selectedSub === "all")}
+                      >
+                        {chipBody("الكل", Layers)}
+                      </button>
+                      {chips.map((sub) => (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          aria-pressed={selectedSub === sub.id}
+                          onClick={() => setFilters({ sub: sub.id })}
+                          className={chipClass(selectedSub === sub.id)}
+                        >
+                          {chipBody(sub.name, getSubIcon(sub.name), sub.image)}
+                        </button>
+                      ))}
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* شريط العدد والترتيب */}
+            <div className="mb-6 flex items-center justify-between rounded-xl border border-[#e6eef0] bg-[#f2f9fa] px-3 py-2 text-xs font-bold text-[#0f5e61]">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal size={15} />
+                <span>{filteredProducts.length} منتج</span>
+              </div>
+
+              <select
+                value={sort}
+                onChange={(e) =>
+                  setFilters({ sort: sortValues.find((v) => v === e.target.value) ?? "default" })
+                }
+                className="rounded-lg border border-[#e6eef0] bg-white px-2.5 py-1 text-xs font-bold text-[#1b2224] focus:outline-none"
+                aria-label="ترتيب المنتجات"
+              >
+                <option value="default">الترتيب: الافتراضي</option>
+                <option value="rating">الأعلى تقييماً</option>
+                <option value="price-asc">السعر: من الأقل للأعلى</option>
+                <option value="price-desc">السعر: من الأعلى للأقل</option>
+              </select>
+            </div>
+
+            {/* شبكة المنتجات أو الحالة الفارغة */}
+            {filteredProducts.length === 0 ? (
+              <div className="mx-auto max-w-sm rounded-2xl border border-[#e6eef0] bg-white p-8 text-center shadow-sm">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#f2f9fa] text-[#157a7d]">
+                  <Layers size={24} />
+                </div>
+                <p className="text-sm font-bold text-[#1b2224]">
+                  {selectedSub === "all"
+                    ? "لا توجد منتجات في هذا القسم حالياً"
+                    : "لا توجد منتجات في هذا القسم الفرعي حالياً"}
+                </p>
+                {selectedSub === "all" ? (
+                  <Link
+                    to="/category/all"
+                    className="mt-4 inline-flex rounded-xl bg-[#157a7d] px-4 py-2 text-xs font-bold text-white hover:bg-[#0f5e61]"
+                  >
+                    عرض كل المنتجات
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setFilters({ sub: "all" })}
+                    className="mt-4 inline-flex rounded-xl bg-[#157a7d] px-4 py-2 text-xs font-bold text-white hover:bg-[#0f5e61]"
+                  >
+                    عرض كل منتجات القسم
+                  </button>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                  {filteredProducts.slice(0, visibleCount).map((p) => (
+                    <ProductCard key={p.id} product={p} />
+                  ))}
+                </div>
+                {visibleCount < filteredProducts.length && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+                    className="mx-auto mt-6 block rounded-xl border border-[#157a7d] bg-white px-6 py-2.5 text-sm font-bold text-[#157a7d] hover:bg-[#e7f5f6]"
+                  >
+                    عرض المزيد ({filteredProducts.length - visibleCount} منتج متبقٍ)
+                  </button>
+                )}
+              </>
+            )}
+          </>
         )}
       </div>
     </div>

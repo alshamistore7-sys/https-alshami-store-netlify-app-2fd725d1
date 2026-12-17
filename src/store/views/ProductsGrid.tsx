@@ -3,6 +3,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { ProductCard } from "@/store/components/ProductCard";
 import { SectionTitle } from "@/store/views/HomePage";
 import { useShop } from "@/store/context/ShopContext";
+import { Link } from "@/store/components/Link";
 
 export function ProductsGrid({
   title,
@@ -10,18 +11,26 @@ export function ProductsGrid({
   products,
   sort,
   onSortChange,
+  showCount = false,
 }: {
   title: string;
   kicker: string;
   products: ReturnType<typeof useShop>["products"];
   sort?: "price-asc" | "price-desc" | "rating" | "default";
   onSortChange?: (sort: "price-asc" | "price-desc" | "rating" | "default") => void;
+  showCount?: boolean;
 }) {
   const [visibleCount, setVisibleCount] = useState(24);
   useEffect(() => setVisibleCount(24), [title]);
   return (
     <div className="container-shop py-12">
       <SectionTitle kicker={kicker} title={title} />
+
+      {showCount && products.length > 0 && (
+        <p className="mb-6 text-center text-sm font-bold text-brand-700">
+          {products.length} منتج
+        </p>
+      )}
 
       {onSortChange && (
         <div className="mb-8 flex items-center justify-center gap-3">
@@ -60,6 +69,10 @@ export function ProductsGrid({
           <p className="mt-2 text-sm text-ink-700/70">
             جرّب البحث بكلمة أخرى أو استعرض الأقسام المختلفة.
           </p>
+
+          <Link to="/category/all" className="btn-shop mt-5">
+            عرض كل المنتجات
+          </Link>
         </div>
       ) : (
         <>

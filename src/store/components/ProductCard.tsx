@@ -96,7 +96,7 @@ export function ProductCard({ product }: { product: Product }) {
           )}
 
           {product.oldPrice && product.oldPrice > product.price && (
-            <span className="rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-primary-foreground sm:px-2.5 sm:text-[11px]">
+            <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold text-primary-foreground sm:px-2.5 sm:text-[11px]">
               خصم{" "}
               {Math.round(
                 ((product.oldPrice - product.price) / product.oldPrice) * 100,
@@ -118,10 +118,10 @@ export function ProductCard({ product }: { product: Product }) {
             );
           }}
           aria-label={fav ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}
-          className="absolute right-2.5 top-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-card/90 text-ink-900 shadow-card backdrop-blur transition-all duration-300 hover:scale-110 hover:text-destructive sm:right-3 sm:top-3 sm:h-9 sm:w-9"
+          className="absolute right-2.5 top-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-card/90 text-ink-900 shadow-card backdrop-blur transition-all duration-300 hover:scale-110 hover:text-secondary sm:right-3 sm:top-3 sm:h-9 sm:w-9"
         >
           {fav ? (
-            <CheckCircle2 size={16} className="text-destructive" />
+            <CheckCircle2 size={16} className="text-secondary" />
           ) : (
             <HeartIcon />
           )}

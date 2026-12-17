@@ -24,7 +24,7 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
-  --color-highlight: var(--store-accent);
+  --color-highlight: var(--teal);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-popover: var(--card);
@@ -54,52 +54,56 @@
 }
 
 :root {
-  --background: #fcfbf7;
-  --foreground: #222222;
+  /* ألوان الهوية الرسمية — المصدر الوحيد لألوان المتجر */
+  --teal: #157a7d;
+  --teal-dark: #0f5e61;
+  --teal-light: #e7f5f6;
+  --teal-pale: #f2f9fa;
+  --maroon: #6e2246;
+  --maroon-light: #8b2e59;
+
+  --background: #f8fbfc;
+  --foreground: #1b2224;
   --card: #ffffff;
-  --primary: #3a9d9d;
+  --primary: var(--teal);
   --primary-foreground: #ffffff;
-  --secondary: #8b3a3a;
-  --muted: #f2efe9;
-  --muted-foreground: #666666;
-  --accent: #f2efe9;
-  --border: #e8e4dc;
+  --secondary: var(--maroon);
+  --muted: #eef4f5;
+  --muted-foreground: #7b8a8e;
+  --accent: var(--teal-light);
+  --border: #e6eef0;
   --destructive: #c0392b;
   --success: #27ae60;
   --success-soft: #eafaf1;
   --info: #2980b9;
   --info-soft: #ebf5fb;
-  --store-accent: #d4af37;
+  --store-accent: var(--teal);
   --store-font: "Cairo";
   --hero-shade: linear-gradient(
     110deg,
-    rgba(15, 23, 22, 0.88) 0%,
-    rgba(20, 30, 29, 0.72) 45%,
-    rgba(25, 38, 36, 0.35) 100%
+    rgba(14, 44, 47, 0.88) 0%,
+    rgba(14, 44, 47, 0.72) 45%,
+    rgba(14, 44, 47, 0.35) 100%
   );
   --shadow-card-token: 0 4px 20px rgba(0, 0, 0, 0.05);
   --shadow-lift-token: 0 10px 30px rgba(0, 0, 0, 0.1);
-  --shadow-brand-token: 0 8px 24px rgba(212, 175, 55, 0.2);
-  --ink-50: #fcfbf7;
-  --ink-100: #f2efe9;
-  --ink-700: #666666;
-  --ink-800: #444444;
-  --ink-900: #222222;
+  --shadow-brand-token: 0 8px 24px rgba(21, 122, 125, 0.2);
+  --ink-50: #f8fbfc;
+  --ink-100: #eef4f5;
+  --ink-700: #55656a;
+  --ink-800: #36444a;
+  --ink-900: #1b2224;
   --ink-950: #111111;
-  --brand-50: #f2f9f9;
-  --brand-100: #e5f2f2;
-  --brand-200: #b2dada;
-  --brand-300: #80c1c1;
-  --brand-400: #4da9a9;
-  --brand-500: #3a9d9d;
-  --brand-600: #338c8c;
-  --brand-700: #266a6a;
-  --brand-800: #1a4747;
-  --brand-900: #0d2424;
-
-  --store-bg: #FCFBF7;
-  --store-primary: #3A9D9D;
-  --store-burgundy: #8B3A3A;
+  --brand-50: #f2f9fa;
+  --brand-100: #e7f5f6;
+  --brand-200: #bde3e7;
+  --brand-300: #86c8cd;
+  --brand-400: #3f9ea2;
+  --brand-500: #157a7d;
+  --brand-600: #126d70;
+  --brand-700: #0f5e61;
+  --brand-800: #0b4649;
+  --brand-900: #0e2c2f;
 }
 
 @keyframes fadeUp {
@@ -153,13 +157,13 @@ body {
 }
 
 .btn-gold {
-  background: var(--store-accent);
-  color: #111111;
+  background: var(--teal);
+  color: #ffffff;
   border: 1px solid transparent;
 }
 
 .btn-gold:hover {
-  filter: brightness(1.05);
+  background: var(--teal-dark);
   box-shadow: var(--shadow-gold);
 }
 
@@ -194,7 +198,7 @@ body {
 
 .input-shop:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(58, 157, 157, 0.15);
+  box-shadow: 0 0 0 2px rgba(21, 122, 125, 0.15);
 }
 
 .badge-shop {
@@ -465,7 +469,7 @@ button {
 
 .store-hero .hero-kicker,
 .store-hero .hero-trust {
-  color: var(--store-accent);
+  color: var(--brand-200);
 }
 
 .store-hero .hero-copy {
@@ -560,8 +564,8 @@ button {
 .pd-page {
   width: 100%;
   min-height: 100vh;
-  background-color: var(--store-bg, #FCFBF7);
-  color: var(--foreground, #2B2B2B);
+  background-color: var(--background);
+  color: var(--foreground);
   padding-bottom: 50px;
 }
 
@@ -583,7 +587,7 @@ button {
 }
 
 .pd-breadcrumb a:hover {
-  color: var(--store-primary, #3A9D9D);
+  color: var(--teal);
 }
 
 .pd-breadcrumb .current {
@@ -626,7 +630,7 @@ button {
   overflow: hidden;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
   cursor: zoom-in;
-  border: 1px solid rgba(212, 175, 122, 0.25);
+  border: 1px solid var(--border);
 }
 
 .pd-main-image {
@@ -656,7 +660,7 @@ button {
 }
 
 .pd-image-counter span:first-child {
-  color: #D4AF7A;
+  color: #ffffff;
 }
 
 .pd-zoom-btn {
@@ -679,7 +683,7 @@ button {
 }
 
 .pd-zoom-btn:hover {
-  background: var(--store-primary, #3A9D9D);
+  background: var(--teal);
   color: #ffffff;
 }
 
@@ -722,12 +726,12 @@ button {
 }
 
 .pd-thumb.active {
-  border-color: var(--store-primary, #3A9D9D);
-  box-shadow: 0 0 0 3px rgba(58, 157, 157, 0.2);
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(21, 122, 125, 0.2);
 }
 
 .pd-thumb:hover {
-  border-color: #D4AF7A;
+  border-color: var(--teal);
 }
 
 /* المعلومات */
@@ -754,18 +758,18 @@ button {
 }
 
 .pd-badge.category {
-  background: rgba(58, 157, 157, 0.12);
-  color: var(--store-primary, #3A9D9D);
+  background: var(--teal-light);
+  color: var(--teal-dark);
 }
 
 .pd-badge.brand {
-  background: #F4EBD8;
-  color: #8A6D3B;
-  border: 1px solid rgba(212, 175, 122, 0.4);
+  background: var(--teal-light);
+  color: var(--maroon);
+  border: 1px solid var(--border);
 }
 
 .pd-badge.new {
-  background: var(--store-burgundy, #8B3A3A);
+  background: var(--maroon);
   color: #ffffff;
 }
 
@@ -803,28 +807,28 @@ button {
   align-items: center;
   justify-content: center;
   background: #ffffff;
-  border: 1px solid rgba(212, 175, 122, 0.35);
-  color: var(--store-burgundy, #8B3A3A);
+  border: 1px solid var(--border);
+  color: var(--maroon);
   transition: all 0.2s;
   cursor: pointer;
 }
 
 .pd-action-icon-btn:hover {
-  background: var(--store-burgundy, #8B3A3A);
+  background: var(--maroon);
   color: #ffffff;
-  border-color: var(--store-burgundy, #8B3A3A);
+  border-color: var(--maroon);
 }
 
 .pd-action-icon-btn.active-fav {
-  background: rgba(139, 58, 58, 0.12);
-  color: var(--store-burgundy, #8B3A3A);
-  border-color: var(--store-burgundy, #8B3A3A);
+  background: rgba(110, 34, 70, 0.12);
+  color: var(--maroon);
+  border-color: var(--maroon);
 }
 
 /* صندوق الأسعار */
 .pd-pricing-box {
-  background: linear-gradient(135deg, #FFFDF9 0%, #FBF3E6 100%);
-  border: 1px solid rgba(212, 175, 122, 0.4);
+  background: var(--teal-pale);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 16px 18px;
   display: flex;
@@ -841,7 +845,7 @@ button {
   right: 0;
   width: 4px;
   height: 100%;
-  background: #D4AF7A;
+  background: var(--teal);
 }
 
 .pd-price-row {
@@ -854,7 +858,7 @@ button {
 .pd-current-price {
   font-size: 26px;
   font-weight: 800;
-  color: var(--store-burgundy, #8B3A3A);
+  color: var(--maroon);
   line-height: 1;
 }
 
@@ -866,7 +870,7 @@ button {
 }
 
 .pd-discount-badge {
-  background: #E53935;
+  background: var(--maroon);
   color: #ffffff;
   padding: 3px 8px;
   border-radius: 8px;
@@ -879,7 +883,7 @@ button {
   align-items: center;
   gap: 6px;
   font-size: 13.5px;
-  color: #4CAF50;
+  color: var(--teal-dark);
   font-weight: 600;
 }
 
@@ -888,7 +892,7 @@ button {
   justify-content: space-between;
   align-items: center;
   padding-top: 10px;
-  border-top: 1px dashed rgba(212, 175, 122, 0.5);
+  border-top: 1px dashed var(--border);
   font-size: 14.5px;
 }
 
@@ -899,7 +903,7 @@ button {
 
 .pd-total-value {
   font-weight: 800;
-  color: var(--store-burgundy, #8B3A3A);
+  color: var(--maroon);
   font-size: 16px;
 }
 
@@ -928,15 +932,15 @@ button {
   font-size: 13px;
   font-weight: 600;
   background: #ffffff;
-  border: 1.5px solid rgba(212, 175, 122, 0.4);
+  border: 1.5px solid var(--border);
   color: var(--foreground);
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .pd-chip.active {
-  background: var(--store-primary, #3A9D9D);
-  border-color: var(--store-primary, #3A9D9D);
+  background: var(--teal);
+  border-color: var(--teal);
   color: #ffffff;
 }
 
@@ -955,15 +959,15 @@ button {
   font-size: 13px;
   font-weight: 600;
   background: #ffffff;
-  border: 1.5px solid rgba(212, 175, 122, 0.4);
+  border: 1.5px solid var(--border);
   color: var(--foreground);
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .pd-chip-color.active {
-  border-color: var(--store-primary, #3A9D9D);
-  background: rgba(58, 157, 157, 0.08);
+  border-color: var(--teal);
+  background: rgba(21, 122, 125, 0.08);
 }
 
 .pd-color-swatch {
@@ -993,24 +997,24 @@ button {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.15);
+  box-shadow: 0 0 0 3px rgba(15, 94, 97, 0.15);
 }
 
 .pd-stock-indicator.in-stock {
-  background: #4CAF50;
+  background: var(--teal-dark);
 }
 
 .pd-stock-indicator.out-stock {
-  background: #E53935;
-  box-shadow: 0 0 0 3px rgba(229, 57, 53, 0.15);
+  background: var(--maroon-light);
+  box-shadow: 0 0 0 3px rgba(110, 34, 70, 0.15);
 }
 
 .pd-stock-text {
-  color: #4CAF50;
+  color: var(--teal-dark);
 }
 
 .pd-stock-text.out {
-  color: #E53935;
+  color: var(--maroon-light);
 }
 
 /* صف الشراء المشترك: السلة + العداد + زر واتساب */
@@ -1028,13 +1032,14 @@ button {
   height: 52px;
   border-radius: 16px;
   overflow: hidden;
-  background: var(--store-burgundy, #8B3A3A);
-  box-shadow: 0 4px 14px rgba(139, 58, 58, 0.28);
+  background: var(--teal);
+  box-shadow: 0 4px 14px rgba(21, 122, 125, 0.28);
   transition: box-shadow 0.25s ease, transform 0.15s ease;
 }
 
 .pd-split-cart-btn:hover {
-  box-shadow: 0 6px 20px rgba(139, 58, 58, 0.38);
+  background: var(--teal-dark);
+  box-shadow: 0 6px 20px rgba(21, 122, 125, 0.38);
 }
 
 .pd-split-cart-btn:active {
@@ -1124,21 +1129,21 @@ button {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  background: #25D366;
+  background: var(--maroon);
   color: #ffffff;
   font-family: inherit;
   font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(37, 211, 102, 0.28);
+  box-shadow: 0 4px 14px rgba(110, 34, 70, 0.28);
   transition: all 0.2s;
   border: none;
   cursor: pointer;
 }
 
 .pd-btn-whatsapp:hover {
-  background: #1EBE5A;
-  box-shadow: 0 6px 20px rgba(37, 211, 102, 0.38);
+  background: var(--maroon-light);
+  box-shadow: 0 6px 20px rgba(110, 34, 70, 0.38);
   transform: translateY(-1px);
 }
 
@@ -1188,7 +1193,7 @@ button {
   padding: 14px;
   background: #ffffff;
   border-radius: 16px;
-  border: 1px solid rgba(212, 175, 122, 0.3);
+  border: 1px solid var(--border);
 }
 
 .pd-trust-item {
@@ -1203,7 +1208,7 @@ button {
 }
 
 .pd-trust-item svg {
-  color: var(--store-primary, #3A9D9D);
+  color: var(--teal);
 }
 
 /* التبويبات */
@@ -1216,7 +1221,7 @@ button {
   display: flex;
   background: #ffffff;
   border-radius: 16px 16px 0 0;
-  border: 1px solid rgba(212, 175, 122, 0.3);
+  border: 1px solid var(--border);
   border-bottom: none;
   overflow-x: auto;
   scrollbar-width: none;
@@ -1247,18 +1252,18 @@ button {
 }
 
 .pd-tab-btn:hover {
-  color: var(--store-burgundy, #8B3A3A);
+  color: var(--maroon);
 }
 
 .pd-tab-btn.active {
-  color: var(--store-burgundy, #8B3A3A);
-  border-bottom-color: var(--store-burgundy, #8B3A3A);
-  background: linear-gradient(to bottom, #ffffff, rgba(139, 58, 58, 0.05));
+  color: var(--maroon);
+  border-bottom-color: var(--maroon);
+  background: linear-gradient(to bottom, #ffffff, rgba(110, 34, 70, 0.05));
 }
 
 .pd-tabs-body {
   background: #ffffff;
-  border: 1px solid rgba(212, 175, 122, 0.3);
+  border: 1px solid var(--border);
   border-radius: 0 0 16px 16px;
   padding: 22px;
   min-height: 120px;
@@ -1342,14 +1347,6 @@ button {
    ALSHAMI STORE - EXACT MOBILE LAYOUT DESIGN
    ========================================================================== */
 
-:root {
-  --teal: #157a7d;
-  --teal-dark: #0f5e61;
-  --teal-light: #e7f5f6;
-  --teal-pale: #f2f9fa;
-  --maroon: #6e2246;
-  --maroon-light: #8b2e59;
-}
 
 /* شريط الإعلانات الترويجي المتحرك فقط */
 .ads-marquee-viewport {

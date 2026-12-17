@@ -21,6 +21,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OffersRouteImport } from './routes/offers'
 import { Route as OrdersRouteImport } from './routes/orders'
+import { Route as ReturnPolicyRouteImport } from './routes/return-policy'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as BrandBrandIdRouteImport } from './routes/brand.$brandId'
@@ -89,6 +90,11 @@ const OrdersRoute = OrdersRouteImport.update({
   path: '/orders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReturnPolicyRoute = ReturnPolicyRouteImport.update({
+  id: '/return-policy',
+  path: '/return-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
@@ -138,6 +144,7 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof NotificationsRoute
   '/offers': typeof OffersRoute
   '/orders': typeof OrdersRoute
+  '/return-policy': typeof ReturnPolicyRoute
   '/search': typeof SearchRoute
   '/track': typeof TrackRoute
   '/brand/$brandId': typeof BrandBrandIdRoute
@@ -159,6 +166,7 @@ export interface FileRoutesByTo {
   '/notifications': typeof NotificationsRoute
   '/offers': typeof OffersRoute
   '/orders': typeof OrdersRoute
+  '/return-policy': typeof ReturnPolicyRoute
   '/search': typeof SearchRoute
   '/track': typeof TrackRoute
   '/brand/$brandId': typeof BrandBrandIdRoute
@@ -181,6 +189,7 @@ export interface FileRoutesById {
   '/notifications': typeof NotificationsRoute
   '/offers': typeof OffersRoute
   '/orders': typeof OrdersRoute
+  '/return-policy': typeof ReturnPolicyRoute
   '/search': typeof SearchRoute
   '/track': typeof TrackRoute
   '/brand/$brandId': typeof BrandBrandIdRoute
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/offers'
     | '/orders'
+    | '/return-policy'
     | '/search'
     | '/track'
     | '/brand/$brandId'
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/offers'
     | '/orders'
+    | '/return-policy'
     | '/search'
     | '/track'
     | '/brand/$brandId'
@@ -246,6 +257,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/offers'
     | '/orders'
+    | '/return-policy'
     | '/search'
     | '/track'
     | '/brand/$brandId'
@@ -268,6 +280,7 @@ export interface RootRouteChildren {
   NotificationsRoute: typeof NotificationsRoute
   OffersRoute: typeof OffersRoute
   OrdersRoute: typeof OrdersRoute
+  ReturnPolicyRoute: typeof ReturnPolicyRoute
   SearchRoute: typeof SearchRoute
   TrackRoute: typeof TrackRoute
   BrandBrandIdRoute: typeof BrandBrandIdRoute
@@ -363,6 +376,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/return-policy': {
+      id: '/return-policy'
+      path: '/return-policy'
+      fullPath: '/return-policy'
+      preLoaderRoute: typeof ReturnPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/search': {
       id: '/search'
       path: '/search'
@@ -428,6 +448,7 @@ const rootRouteChildren: RootRouteChildren = {
   NotificationsRoute: NotificationsRoute,
   OffersRoute: OffersRoute,
   OrdersRoute: OrdersRoute,
+  ReturnPolicyRoute: ReturnPolicyRoute,
   SearchRoute: SearchRoute,
   TrackRoute: TrackRoute,
   BrandBrandIdRoute: BrandBrandIdRoute,

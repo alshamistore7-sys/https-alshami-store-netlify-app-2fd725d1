@@ -105,7 +105,7 @@ function CompactProductCard({ product }: { product: Product }) {
           type="button"
           onClick={handleAdd}
           className={`p-add-btn flex w-full items-center justify-center gap-1 rounded-full py-1.5 text-[11px] font-bold text-white transition-all active:scale-95 ${
-            added ? "bg-emerald-600" : "bg-[#157a7d] hover:bg-[#0f5e61]"
+            added ? "bg-[#0f5e61]" : "bg-[#157a7d] hover:bg-[#0f5e61]"
           }`}
         >
           {added ? (
@@ -203,7 +203,7 @@ function HorizontalProductCard({ product }: { product: Product }) {
           type="button"
           onClick={handleAdd}
           className={`flex w-full items-center justify-center gap-1 rounded-full py-1 text-[10px] font-bold text-white transition-all active:scale-95 ${
-            added ? "bg-emerald-600" : "bg-[#157a7d] hover:bg-[#0f5e61]"
+            added ? "bg-[#0f5e61]" : "bg-[#157a7d] hover:bg-[#0f5e61]"
           }`}
         >
           {added ? "تم" : "أضف"}

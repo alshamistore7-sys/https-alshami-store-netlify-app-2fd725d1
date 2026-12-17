@@ -41,7 +41,7 @@ export function ProductPage({ product }: { product: Product }) {
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"desc" | "ingredients" | "usage" | "reviews">("desc");
+  const [activeTab, setActiveTab] = useState<"desc" | "ingredients" | "usage">("desc");
 
   // التحديد التلقائي للخيار الأول
   useEffect(() => {
@@ -460,13 +460,6 @@ export function ProductPage({ product }: { product: Product }) {
                 <span>طريقة الاستخدام</span>
               </button>
             )}
-            <button
-              type="button"
-              className={`pd-tab-btn ${activeTab === "reviews" ? "active" : ""}`}
-              onClick={() => setActiveTab("reviews")}
-            >
-              <span>التقييمات</span>
-            </button>
           </div>
 
           <div className="pd-tabs-body">
@@ -489,13 +482,12 @@ export function ProductPage({ product }: { product: Product }) {
                 <div className="pd-text-content">{product.usage}</div>
               </div>
             )}
-
-            {activeTab === "reviews" && (
-              <div className="pd-tab-panel">
-                <StoreReviews productId={product.id} />
-              </div>
-            )}
           </div>
+        </div>
+
+        {/* التقييمات وآراء العملاء — قسم مستقل أسفل تفاصيل المنتج */}
+        <div className="mt-6 rounded-2xl border border-border bg-card px-4 sm:px-6">
+          <StoreReviews productId={product.id} />
         </div>
       </div>
 
