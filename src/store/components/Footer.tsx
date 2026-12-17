@@ -53,11 +53,12 @@ export function Footer() {
                   سياسة الخصوصية
                 </Link>
               </li>
-              <li>
-                <Link to="/policy/shipping" className="transition-colors hover:text-white">
-                  سياسة الشحن والتوصيل
+                            <li>
+                <Link to="/return-policy" className="transition-colors hover:text-white">
+                  سياسة الإلغاء والإرجاع
                 </Link>
               </li>
+
               <li>
                 <Link to="/about" className="transition-colors hover:text-white">
                   منتج أصلي ومضمون
