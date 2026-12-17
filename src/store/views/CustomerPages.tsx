@@ -212,13 +212,46 @@ export function MyOrdersPage() {
                 <span>الإجمالي</span>
                 <span className="text-brand-700">{price(o.total)}</span>
               </div>
-              <Link
-                to={`/track?order=${o.order_number}`}
-                className="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-muted py-2.5 text-sm font-bold text-ink-900 hover:bg-brand-100"
-              >
-                <Truck size={16} />
-                تتبع الطلب
-              </Link>
+              <div className="mt-3 flex flex-wrap items-center gap-2 pt-2 border-t border-[#f0f4f5]">
+  {/* زر تتبع الطلب */}
+  <Link
+    to={`/track?order=${o.order_number}`}
+    className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#eef6f7] py-2 text-xs font-bold text-[#0f5e61] hover:bg-[#e0f0f2]"
+  >
+    <Truck size={15} />
+    تتبع الطلب
+  </Link>
+
+  {/* زر الإلغاء (متاح فقط قبل الشحن) */}
+  {(o.status === "pending" || o.status === "confirmed" || o.status === "preparing") && (
+    <a
+      href={`https://wa.me/967779771624?text=${encodeURIComponent(
+        `مرحباً الشامي ستور، أود إلغاء الطلب رقم #${o.order_number}`
+      )}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex items-center justify-center gap-1.5 rounded-xl bg-[#fbebee] px-3 py-2 text-xs font-bold text-[#6e2246] hover:bg-[#f6dbe1]"
+    >
+      <XCircle size={14} />
+      طلب إلغاء الطلب
+    </a>
+  )}
+
+  {/* زر الإرجاع والاستبدال (بعد الاستلام والشحن) */}
+  {(o.status === "delivered" || o.status === "shipped") && (
+    <a
+      href={`https://wa.me/967779771624?text=${encodeURIComponent(
+        `مرحباً الشامي ستور، أود طلب استبدال أو إرجاع للطلب رقم #${o.order_number}`
+      )}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex items-center justify-center gap-1.5 rounded-xl bg-[#f2f8f9] px-3 py-2 text-xs font-bold text-[#157a7d] hover:bg-[#e5f1f3]"
+    >
+      طلب إرجاع / استبدال
+    </a>
+  )}
+</div>
+
             </div>
           ))}
         </div>
