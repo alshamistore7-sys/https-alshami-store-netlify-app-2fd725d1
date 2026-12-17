@@ -1415,3 +1415,224 @@ button {
   box-shadow: 0 6px 18px rgba(85, 35, 63, 0.06);
   position: relative;
 }
+/* ==========================================================================
+   ALSHAMI STORE - EXACT MOBILE LAYOUT DESIGN
+   ========================================================================== */
+
+:root {
+  --teal: #157a7d;
+  --teal-dark: #0f5e61;
+  --teal-light: #e7f5f6;
+  --teal-pale: #f2f9fa;
+  --maroon: #6e2246;
+  --maroon-light: #8b2e59;
+}
+
+/* شريط الإعلانات الترويجي المتحرك فقط */
+.ads-marquee-viewport {
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  direction: ltr;
+  padding: 4px 0;
+  margin: 10px 0 6px;
+}
+
+.ads-marquee-track {
+  display: flex;
+  gap: 12px;
+  width: max-content;
+  animation: adsMove 24s linear infinite;
+}
+
+.ads-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes adsMove {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.promo-slide-card {
+  width: 250px;
+  height: 68px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.04);
+}
+
+/* بطاقة المنتج المدمجة للشبكة الثلاثية */
+.p-card {
+  background: #ffffff;
+  border: 1px solid #e8eff1;
+  border-radius: 14px;
+  padding: 8px 7px 9px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.025);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.p-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(21, 122, 125, 0.1);
+}
+
+.best-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.p-img {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  margin: 6px auto 2px;
+  display: block;
+  border-radius: 8px;
+}
+
+.p-top {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.p-wish {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: none;
+  border: none;
+  font-size: 0.92rem;
+  color: #444;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.p-discount {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--teal);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 10px;
+  direction: ltr;
+  z-index: 2;
+}
+
+.p-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #1f282a;
+  text-align: center;
+  margin-bottom: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.p-prices {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 7px;
+}
+
+.p-old {
+  font-size: 0.64rem;
+  color: #8a9699;
+  text-decoration: line-through;
+}
+
+.p-add-btn {
+  width: 100%;
+  background: var(--teal);
+  color: #fff;
+  border: none;
+  border-radius: 20px;
+  padding: 6px 4px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.p-add-btn:hover {
+  background: var(--teal-dark);
+}
+
+/* شريط الثقة الرباعي */
+.trust-strip {
+  background: var(--teal-pale);
+  border: 1px solid #e1f0f2;
+  border-radius: 14px;
+  padding: 10px 4px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 14px 0;
+}
+
+.trust-item {
+  text-align: center;
+  padding: 0 3px;
+  border-left: 1px solid #cfe5e8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.trust-item:last-child {
+  border-left: none;
+}
+
+/* بانر جمالك .. اهتمامنا */
+.beauty-banner {
+  border-radius: 16px;
+  overflow: hidden;
+  height: 94px;
+  background: linear-gradient(90deg, #d7eef1 0%, #eef8f9 55%, #d2e9ec 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  border: 1px solid #e0eff1;
+  margin-bottom: 16px;
+}
+
+.beauty-face {
+  width: 125px;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  mask-image: linear-gradient(to left, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 100%);
+  -webkit-mask-image: linear-gradient(to left, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 100%);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
