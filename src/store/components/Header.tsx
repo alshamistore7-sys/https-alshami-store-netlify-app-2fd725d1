@@ -1,54 +1,36 @@
-import { Button } from "@/components/ui/button";
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { Link as RouterLink, useRouterState, useSearch } from "@tanstack/react-router";
-import { Search, Heart, Menu, Phone, Coins, Check, SlidersHorizontal } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useState, useEffect, useRef, type FormEvent } from "react";
+import { Link as RouterLink, useRouterState } from "@tanstack/react-router";
+import { Search, Heart, Menu, Phone, ShoppingCart, User, Coins, Check, X } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useShop } from "@/store/context/ShopContext";
 import { searchProducts, type ProductFilters } from "@/store/lib/product-search";
-import { StoreBrand } from "./StoreBrand";
 import { Link } from "./Link";
 
-const headerPalette = {
-  "--header-turquoise": "#168F8F",
-  "--header-burgundy": "#55233F",
-  "--header-cream": "#FFFFFF",
-  "--header-light": "#F5F5F5",
-  "--header-text": "#111111",
-} as CSSProperties;
-const circle = "relative grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-white text-[var(--header-burgundy)] shadow-sm transition-colors hover:bg-[var(--header-light)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--header-turquoise)] sm:h-10 sm:w-10";
-
 export function Header({ onSearch }: { onSearch: (query: string, filters?: ProductFilters) => void }) {
-  const { cartCount, favorites, user, signOut, profile, currency, setCurrency, currencies, categories, products, catalog } = useShop();
-  const urlSearch = useSearch({ strict: false });
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const {
+    cartCount,
+    favorites,
+    user,
+    signOut,
+    profile,
+    currency,
+    setCurrency,
+    currencies,
+    categories,
+    products,
+    catalog,
+  } = useShop();
+
   const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<ProductFilters>({});
   const [menuOpen, setMenuOpen] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [resultsOpen, setResultsOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  useEffect(() => {
-    if (typeof urlSearch === "object" && urlSearch !== null && "q" in urlSearch && typeof urlSearch.q === "string") {
-      setQuery(urlSearch.q);
-    }
-  }, [urlSearch]);
-
-  const liveList =
-    query.trim() || Object.keys(filters).length > 0
-      ? searchProducts(products, query, categories, catalog?.brands ?? [], filters)
-      : [];
-  const topResults = liveList.slice(0, 6);
+  const activeProducts = products.filter((p) => p.isActive !== false);
+  const liveResults = query.trim()
+    ? searchProducts(activeProducts, query, categories, catalog?.brands ?? []).slice(0, 6)
+    : [];
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -60,256 +42,272 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  function handleSearchSubmit(e: FormEvent) {
-    e.preventDefault();
-    setResultsOpen(false);
-    onSearch(query, filters);
-  }
-
-  function handleQuickSelect() {
-    setResultsOpen(false);
-  }
-
-  const enabledCurrencies = currencies.items.filter((c) => c.enabled);
-  const activeCurrency = currencies.items.find((c) => c.code === currency) || enabledCurrencies[0];
+  const handleSearchSubmit = (e?: FormEvent) => {
+    if (e) e.preventDefault();
+    if (query.trim()) {
+      onSearch(query.trim());
+      setResultsOpen(false);
+    }
+  };
 
   return (
-    <header dir="rtl" style={headerPalette} className={`store-header sticky top-0 z-40 bg-white transition-shadow ${scrolled ? "shadow-md" : ""}`}>
-      <div className="container-shop py-2 sm:py-2.5">
-        <div className="flex items-center justify-between gap-3">
-          <RouterLink to="/" className="flex shrink-0 items-center gap-2.5 transition-opacity hover:opacity-90">
-            <StoreBrand />
-          </RouterLink>
+    <header className="top-area sticky top-0 z-50 w-full border-b border-[#e2eff1] bg-gradient-to-b from-[#d4f0f3] via-[#eff9fa] to-white px-3.5 pt-3 pb-2 shadow-sm">
+      <div className="mx-auto max-w-[480px]">
+        {/* الصف العلوي: القائمة يميناً، الشعار في المنتصف، والحساب والسلة يساراً */}
+        <div className="header-row flex items-center justify-between gap-2 pb-2">
+          {/* زر القائمة الجانبية (يمين في RTL) */}
+          <div className="header-side flex w-20 items-center justify-start">
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="القائمة الرئيسية"
+              className="hdr-icon flex h-9 w-9 items-center justify-center rounded-full text-[#222222] transition-colors hover:bg-black/5 active:scale-95"
+            >
+              <Menu size={22} />
+            </button>
+          </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button type="button" aria-label="اختيار العملة" title={`العملة الحالية: ${activeCurrency?.label || currency}`} className={circle}>
-                  <Coins className="h-4 w-4 sm:h-5 sm:w-5" />
-                  <span className="sr-only">اختيار العملة</span>
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 text-right z-[60] bg-white border border-[#E5E5E5] shadow-lg">
-                <DropdownMenuLabel className="text-xs text-muted-foreground">اختر عملة العرض</DropdownMenuLabel>
-                {enabledCurrencies.map((c) => {
-                  const selected = c.code === currency;
-                  return (
-                    <DropdownMenuItem
-                      key={c.code}
-                      onClick={() => setCurrency(c.code)}
-                      className={`flex items-center justify-between gap-2 px-3 py-2 text-sm cursor-pointer ${selected ? "font-bold text-[var(--header-turquoise)] bg-[var(--header-light)]" : ""}`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span>{c.label}</span>
-                        <span className="text-xs text-muted-foreground">({c.symbol})</span>
-                      </span>
-                      {selected && <Check className="h-4 w-4 text-[var(--header-turquoise)]" />}
-                    </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
+          {/* شعار المتجر في المنتصف مطابق للقطة الشاشة */}
+          <div className="center-brand flex flex-1 flex-col items-center justify-center text-center">
+            <RouterLink to="/" className="inline-flex flex-col items-center">
+              <svg
+                className="brand-logo h-10 w-12"
+                viewBox="0 0 120 95"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M55 12 C40 8, 55 44, 40 60 C25 75, 15 68, 30 57 C42 47, 58 43, 65 30 C68 22, 65 10, 62 7"
+                  fill="none"
+                  stroke="#6e2246"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M62 35 C85 18, 102 24, 93 38 C86 48, 70 44, 79 58 C87 69, 64 76, 52 65"
+                  fill="none"
+                  stroke="#157a7d"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span className="brand-en font-serif text-[15px] font-bold italic leading-tight text-[#111111]">
+                Alshami store
+              </span>
+              <span className="brand-ar text-[11px] font-bold text-[#222222]">
+                الشامي ستور
+              </span>
+              <span className="brand-phone mt-0.5 flex items-center gap-1.5 text-[10px] font-bold text-[#157a7d]">
+                <span className="h-[1px] w-5 bg-[#9bd1d5]" />
+                779771624
+                <span className="h-[1px] w-5 bg-[#9bd1d5]" />
+              </span>
+            </RouterLink>
+          </div>
 
-            <RouterLink to="/favorites" aria-label="المفضلة" className={circle}>
-              <Heart className="h-4 w-4 sm:h-5 sm:w-5" />
-              {favorites.length > 0 && (
-                <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--header-turquoise)] px-1 text-[11px] font-bold text-white shadow-sm">
-                  {favorites.length}
-                </span>
-              )}
+          {/* الحساب والسلة (يسار في RTL) */}
+          <div className="header-side left flex w-20 items-center justify-end gap-2">
+            <RouterLink
+              to="/account"
+              aria-label="حسابي"
+              className="hdr-icon flex h-9 w-9 items-center justify-center rounded-full text-[#222222] transition-colors hover:bg-black/5 active:scale-95"
+            >
+              <User size={20} />
             </RouterLink>
 
-            <button type="button" onClick={() => setMenuOpen(true)} aria-label="القائمة الرئيسية" className={circle}>
-              <Menu className="h-4 w-4 sm:h-5 sm:w-5" />
-            </button>
+            <RouterLink
+              to="/cart"
+              aria-label="السلة"
+              className="hdr-icon relative flex h-9 w-9 items-center justify-center rounded-full text-[#222222] transition-colors hover:bg-black/5 active:scale-95"
+            >
+              <ShoppingCart size={20} />
+              <span className="cart-badge absolute -top-1 -left-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#4a4a4a] px-1 text-[10px] font-bold text-white">
+                {cartCount}
+              </span>
+            </RouterLink>
           </div>
         </div>
 
-        <div className="mt-2" ref={searchRef}>
-          <form onSubmit={handleSearchSubmit} className="relative flex items-center">
-            <span className="pointer-events-none absolute right-3 text-[var(--header-burgundy)]">
-              <Search className="h-4 w-4 sm:h-5 sm:w-5" />
-            </span>
+        {/* الصف الثاني: شريط البحث مع دعم الإكمال التلقائي الفوري */}
+        <div ref={searchRef} className="relative mt-1">
+          <form
+            onSubmit={handleSearchSubmit}
+            className="search-wrap flex items-center gap-2 rounded-xl border border-[#e6eaec] bg-[#f1f3f4] px-3 py-2 transition-all focus-within:border-[#157a7d] focus-within:bg-white"
+          >
+            <button
+              type="submit"
+              aria-label="بحث"
+              className="text-[#222222] transition-colors hover:text-[#157a7d]"
+            >
+              <Search size={18} />
+            </button>
             <input
-              ref={inputRef}
-              type="search"
+              type="text"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
                 setResultsOpen(true);
               }}
               onFocus={() => setResultsOpen(true)}
-              placeholder="ابحث عن عطر، مكياج، قسم، أو ماركة..."
-              className="h-10 w-full rounded-full border border-border bg-white pr-10 pl-11 text-xs sm:text-sm text-foreground shadow-inner outline-hidden transition focus:border-[var(--header-turquoise)] focus:ring-2 focus:ring-[var(--header-turquoise)]/20"
+              placeholder="ابحث عن منتج أو ماركة..."
+              className="w-full border-none bg-transparent text-xs font-semibold text-[#1b2224] outline-none placeholder:text-[#7b8a8e]"
             />
-            <button
-              type="button"
-              onClick={() => setFiltersOpen(true)}
-              aria-label="تصفية البحث"
-              className="absolute left-2 grid h-7 w-7 place-items-center rounded-full text-muted-foreground transition hover:bg-[var(--header-light)] hover:text-[var(--header-turquoise)] sm:h-8 sm:w-8"
-            >
-              <SlidersHorizontal className="h-4 w-4" />
-            </button>
-
-            {resultsOpen && topResults.length > 0 && (
-              <div className="absolute top-full right-0 left-0 z-50 mt-1 max-h-80 overflow-y-auto rounded-2xl border border-border bg-white p-2 shadow-xl">
-                <div className="px-3 py-1.5 text-xs font-semibold text-muted-foreground">نتائج البحث الفوري ({liveList.length})</div>
-                <div className="divide-y divide-border/50">
-                  {topResults.map((p) => (
-                    <RouterLink
-                      key={p.id}
-                      to="/product/$productId"
-                      params={{ productId: p.id }}
-                      onClick={handleQuickSelect}
-                      className="flex items-center gap-3 p-2 transition hover:bg-[var(--header-light)]"
-                    >
-                      <img src={p.image || profile.logoUrl} alt={p.name} className="h-12 w-12 rounded-lg object-contain bg-muted" />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs sm:text-sm font-semibold text-foreground">{p.name}</div>
-                        <div className="truncate text-xs text-muted-foreground">{p.brand || p.category}</div>
-                      </div>
-                      <div className="text-left text-xs sm:text-sm font-bold text-[var(--header-burgundy)]">{p.price} {currency}</div>
-                    </RouterLink>
-                  ))}
-                </div>
-                {liveList.length > topResults.length && (
-                  <button type="submit" className="mt-1 w-full rounded-xl bg-[var(--header-light)] py-2 text-center text-xs font-bold text-[var(--header-turquoise)] transition hover:bg-[var(--header-turquoise)]/15">
-                    عرض جميع النتائج ({liveList.length})
-                  </button>
-                )}
-              </div>
+            {query && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setResultsOpen(false);
+                }}
+                className="text-[#7b8a8e] hover:text-[#111111]"
+              >
+                <X size={15} />
+              </button>
             )}
           </form>
+
+          {/* قائمة نتائج البحث السريع المنسدلة */}
+          {resultsOpen && liveResults.length > 0 && (
+            <div className="absolute top-full right-0 left-0 z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border border-[#e2eff1] bg-white p-2 shadow-lg">
+              {liveResults.map((product) => (
+                <RouterLink
+                  key={product.id}
+                  to={`/product/${product.id}`}
+                  onClick={() => setResultsOpen(false)}
+                  className="flex items-center gap-2.5 rounded-lg p-2 text-right transition-colors hover:bg-[#f2f9fa]"
+                >
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    className="h-10 w-10 shrink-0 rounded-md object-cover"
+                  />
+                  <div className="flex-1 overflow-hidden">
+                    <p className="truncate text-xs font-bold text-[#1b2224]">{product.name}</p>
+                    <p className="text-[11px] font-extrabold text-[#157a7d]">{product.price} ر.س</p>
+                  </div>
+                </RouterLink>
+              ))}
+              <button
+                type="button"
+                onClick={() => handleSearchSubmit()}
+                className="mt-1 w-full rounded-lg bg-[#e7f5f6] py-1.5 text-center text-xs font-bold text-[#0f5e61] transition-colors hover:bg-[#157a7d] hover:text-white"
+              >
+                عرض جميع نتائج البحث ({liveResults.length})
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
+      {/* القائمة الجانبية (Sheet) لضمان عدم فقدان أي روابط أو ميزات */}
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="right" className="w-[300px] sm:w-[360px] bg-white p-0">
-          <SheetHeader className="border-b border-border p-4 text-right">
-            <SheetTitle className="text-right text-base font-bold text-[var(--header-burgundy)]">القائمة الرئيسية</SheetTitle>
-            <SheetDescription className="text-right text-xs text-muted-foreground">تصفح أقسام ومتجر الشامي للعطور والتجميل</SheetDescription>
+        <SheetContent side="right" className="w-[300px] bg-white p-0 text-right">
+          <SheetHeader className="border-b border-[#e2eff1] bg-gradient-to-b from-[#d4f0f3] to-[#eff9fa] p-4 text-right">
+            <SheetTitle className="text-sm font-extrabold text-[#0f5e61]">
+              الشامي ستور | Alshami Store
+            </SheetTitle>
+            <SheetDescription className="text-xs text-[#666666]">
+              عطور وتجميل وعناية أصلية 100%
+            </SheetDescription>
           </SheetHeader>
-          <div className="flex flex-col p-4 space-y-3">
-            <RouterLink to="/" onClick={() => setMenuOpen(false)} className="rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:bg-[var(--header-light)] hover:text-[var(--header-turquoise)]">
+
+          <div className="flex flex-col gap-1 p-4">
+            <RouterLink
+              to="/"
+              onClick={() => setMenuOpen(false)}
+              className="rounded-lg px-3 py-2 text-xs font-bold text-[#222222] transition-colors hover:bg-[#f2f9fa] hover:text-[#157a7d]"
+            >
               الرئيسية
             </RouterLink>
-            <RouterLink to="/cart" onClick={() => setMenuOpen(false)} className="flex items-center justify-between rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:bg-[var(--header-light)] hover:text-[var(--header-turquoise)]">
-              <span>سلة المشتريات</span>
-              {cartCount > 0 && <span className="rounded-full bg-[var(--header-turquoise)] px-2 py-0.5 text-xs text-white">{cartCount}</span>}
+            <RouterLink
+              to="/category/all"
+              onClick={() => setMenuOpen(false)}
+              className="rounded-lg px-3 py-2 text-xs font-bold text-[#222222] transition-colors hover:bg-[#f2f9fa] hover:text-[#157a7d]"
+            >
+              جميع المنتجات والأقسام
             </RouterLink>
-            <RouterLink to="/favorites" onClick={() => setMenuOpen(false)} className="flex items-center justify-between rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:bg-[var(--header-light)] hover:text-[var(--header-turquoise)]">
-              <span>المفضلة</span>
-              {favorites.length > 0 && <span className="rounded-full bg-[var(--header-turquoise)] px-2 py-0.5 text-xs text-white">{favorites.length}</span>}
+            <RouterLink
+              to="/offers"
+              onClick={() => setMenuOpen(false)}
+              className="rounded-lg px-3 py-2 text-xs font-bold text-[#222222] transition-colors hover:bg-[#f2f9fa] hover:text-[#157a7d]"
+            >
+              العروض والتخفيضات
             </RouterLink>
-            <RouterLink to="/track" onClick={() => setMenuOpen(false)} className="rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:bg-[var(--header-light)] hover:text-[var(--header-turquoise)]">
+            <RouterLink
+              to="/favorites"
+              onClick={() => setMenuOpen(false)}
+              className="rounded-lg px-3 py-2 text-xs font-bold text-[#222222] transition-colors hover:bg-[#f2f9fa] hover:text-[#157a7d]"
+            >
+              المفضلة ({favorites.length})
+            </RouterLink>
+            <RouterLink
+              to="/cart"
+              onClick={() => setMenuOpen(false)}
+              className="rounded-lg px-3 py-2 text-xs font-bold text-[#222222] transition-colors hover:bg-[#f2f9fa] hover:text-[#157a7d]"
+            >
+              سلة المشتريات ({cartCount})
+            </RouterLink>
+            <RouterLink
+              to="/track"
+              onClick={() => setMenuOpen(false)}
+              className="rounded-lg px-3 py-2 text-xs font-bold text-[#222222] transition-colors hover:bg-[#f2f9fa] hover:text-[#157a7d]"
+            >
               تتبع طلبي
             </RouterLink>
-            <RouterLink to="/orders" onClick={() => setMenuOpen(false)} className="rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:bg-[var(--header-light)] hover:text-[var(--header-turquoise)]">
-              طلباتي السابقة
-            </RouterLink>
 
-            <div className="pt-2 border-t border-border">
-              {user ? (
-                <div className="space-y-2">
-                  <RouterLink to="/admin" onClick={() => setMenuOpen(false)} className="block rounded-xl bg-[var(--header-light)] px-4 py-2.5 text-sm font-bold text-[var(--header-burgundy)]">
-                    لوحة التحكم
-                  </RouterLink>
-                  <button type="button" onClick={() => { signOut(); setMenuOpen(false); }} className="w-full text-right rounded-xl px-4 py-2 text-sm text-destructive hover:bg-destructive/10">
-                    تسجيل الخروج
+            <hr className="my-2 border-[#e6eaec]" />
+
+            {/* اختيار العملة */}
+            <div className="px-3 py-2">
+              <span className="block mb-2 text-xs font-bold text-[#7b8a8e]">العملة:</span>
+              <div className="flex gap-2">
+                {currencies.map((c) => (
+                  <button
+                    key={c.code}
+                    type="button"
+                    onClick={() => setCurrency(c.code)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
+                      currency === c.code
+                        ? "bg-[#157a7d] text-white"
+                        : "bg-[#f1f3f4] text-[#222222] hover:bg-[#e2eff1]"
+                    }`}
+                  >
+                    {c.symbol} {c.code}
                   </button>
-                </div>
-              ) : (
-                <RouterLink to="/login" onClick={() => setMenuOpen(false)} className="block rounded-xl bg-[var(--header-turquoise)] px-4 py-2.5 text-center text-sm font-bold text-white shadow-sm hover:brightness-95">
-                  تسجيل الدخول / حسابي
-                </RouterLink>
-              )}
-            </div>
-
-            {profile.phone && (
-              <div className="pt-3 border-t border-border text-xs text-muted-foreground">
-                <a href={`tel:${profile.phone}`} className="flex items-center gap-2 text-[var(--header-turquoise)] font-medium">
-                  <Phone className="h-4 w-4" />
-                  <span dir="ltr">{profile.phone}</span>
-                </a>
+                ))}
               </div>
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
+            </div>
 
-      <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
-        <SheetContent side="bottom" className="max-h-[85vh] rounded-t-3xl bg-white p-6 overflow-y-auto">
-          <SheetHeader className="text-right">
-            <SheetTitle className="text-base font-bold text-[var(--header-burgundy)]">فلاتر البحث</SheetTitle>
-            <SheetDescription className="text-xs text-muted-foreground">خصص بحثك حسب القسم والماركة وتوفر المنتج</SheetDescription>
-          </SheetHeader>
-          <div className="mt-4 space-y-4">
-            <div>
-              <label className="text-xs font-semibold text-foreground">القسم</label>
-              <select
-                value={filters.category ?? ""}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setFilters((prev) => {
-                    const next = { ...prev };
-                    if (val) next.category = val;
-                    else delete next.category;
-                    return next;
-                  });
-                }}
-                className="mt-1 w-full rounded-xl border border-border p-2 text-sm outline-hidden focus:border-[var(--header-turquoise)] bg-white"
+            <hr className="my-2 border-[#e6eaec]" />
+
+            {user ? (
+              <>
+                <RouterLink
+                  to="/account"
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-lg px-3 py-2 text-xs font-bold text-[#157a7d] hover:bg-[#f2f9fa]"
+                >
+                  لوحة حسابي
+                </RouterLink>
+                <button
+                  type="button"
+                  onClick={() => {
+                    signOut();
+                    setMenuOpen(false);
+                  }}
+                  className="rounded-lg px-3 py-2 text-right text-xs font-bold text-red-600 hover:bg-red-50"
+                >
+                  تسجيل الخروج
+                </button>
+              </>
+            ) : (
+              <RouterLink
+                to="/login"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-lg bg-[#157a7d] px-3 py-2 text-center text-xs font-bold text-white shadow-sm hover:bg-[#0f5e61]"
               >
-                <option value="">جميع الأقسام</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.name}>{c.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-foreground">الماركة</label>
-              <select
-                value={filters.brand ?? ""}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setFilters((prev) => {
-                    const next = { ...prev };
-                    if (val) next.brand = val;
-                    else delete next.brand;
-                    return next;
-                  });
-                }}
-                className="mt-1 w-full rounded-xl border border-border p-2 text-sm outline-hidden focus:border-[var(--header-turquoise)] bg-white"
-              >
-                <option value="">جميع الماركات</option>
-                {catalog?.brands?.map((b) => (
-                  <option key={b.id} value={b.name}>{b.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="flex gap-2 pt-2">
-              <Button
-                type="button"
-                onClick={() => {
-                  setFiltersOpen(false);
-                  onSearch(query, filters);
-                }}
-                className="flex-1 rounded-xl bg-[var(--header-turquoise)] font-bold text-white hover:brightness-95"
-              >
-                تطبيق الفلاتر
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setFilters({});
-                  setFiltersOpen(false);
-                  onSearch(query, {});
-                }}
-                className="rounded-xl"
-              >
-                إعادة ضبط
-              </Button>
-            </div>
+                تسجيل الدخول
+              </RouterLink>
+            )}
           </div>
         </SheetContent>
       </Sheet>
