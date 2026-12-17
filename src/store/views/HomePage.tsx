@@ -68,12 +68,18 @@ function CompactProductCard({ product }: { product: Product }) {
         )}
 
         <Link to={`/product/${product.id}`} className="block w-full text-center">
-          <img
-            src={product.image}
-            alt={product.name}
-            className="p-img mx-auto my-1.5 h-19 w-19 rounded-lg object-contain transition-transform duration-200 group-hover:scale-105"
-            loading="lazy"
-          />
+          {product.image ? (
+            <img
+              src={product.image}
+              alt={product.name}
+              className="p-img mx-auto my-1.5 h-19 w-19 rounded-lg object-contain transition-transform duration-200 group-hover:scale-105"
+              loading="lazy"
+            />
+          ) : (
+            <span className="p-img mx-auto my-1.5 flex h-19 w-19 items-center justify-center rounded-lg bg-[#f2f9fa] text-[#157a7d]">
+              <Sparkles size={22} />
+            </span>
+          )}
         </Link>
       </div>
 
@@ -162,12 +168,18 @@ function HorizontalProductCard({ product }: { product: Product }) {
         )}
 
         <Link to={`/product/${product.id}`} className="block">
-          <img
-            src={product.image}
-            alt={product.name}
-            className="mx-auto my-1 h-18 w-18 rounded-lg object-contain transition-transform group-hover:scale-105"
-            loading="lazy"
-          />
+          {product.image ? (
+            <img
+              src={product.image}
+              alt={product.name}
+              className="mx-auto my-1 h-18 w-18 rounded-lg object-contain transition-transform group-hover:scale-105"
+              loading="lazy"
+            />
+          ) : (
+            <span className="mx-auto my-1 flex h-18 w-18 items-center justify-center rounded-lg bg-[#f2f9fa] text-[#157a7d]">
+              <Sparkles size={20} />
+            </span>
+          )}
         </Link>
       </div>
 
@@ -548,7 +560,7 @@ export function HomePage({
       </div>
 
       <div className="best-grid grid grid-cols-3 gap-2">
-        {(bestSellers.length > 0 ? bestSellers : activeProducts.slice(0, 6)).map((prod) => (
+        {(bestSellers.length > 0 ? bestSellers : activeProducts).slice(0, 9).map((prod) => (
           <CompactProductCard key={prod.id} product={prod} />
         ))}
       </div>
@@ -567,7 +579,7 @@ export function HomePage({
       </div>
 
       <div className="static-scroll flex gap-2 overflow-x-auto pb-2 scroll-smooth no-scrollbar">
-        {(newArrivals.length > 0 ? newArrivals : activeProducts.slice(3, 9)).map((prod) => (
+        {(newArrivals.length > 0 ? newArrivals : activeProducts.slice(3)).slice(0, 12).map((prod) => (
           <HorizontalProductCard key={prod.id} product={prod} />
         ))}
       </div>
@@ -586,7 +598,7 @@ export function HomePage({
       </div>
 
       <div className="static-scroll flex gap-2 overflow-x-auto pb-2 scroll-smooth no-scrollbar">
-        {(offers.length > 0 ? offers : activeProducts.slice(0, 6)).map((prod) => (
+        {(offers.length > 0 ? offers : activeProducts).slice(0, 12).map((prod) => (
           <HorizontalProductCard key={prod.id} product={prod} />
         ))}
       </div>

@@ -1338,84 +1338,6 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
-/* ================= HOMEPAGE ENHANCEMENTS (الشامي ستور) ================= */
-.ads-marquee-viewport {
-  direction: ltr;
-  overflow: hidden;
-  position: relative;
-  width: 100%;
-  padding: 6px 0;
-  mask-image: linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%);
-}
-
-.ads-marquee-track {
-  display: flex;
-  width: max-content;
-  will-change: transform;
-  animation: adsMarquee 26s linear infinite;
-}
-
-.ads-marquee-viewport:hover .ads-marquee-track,
-.ads-marquee-viewport:active .ads-marquee-track {
-  animation-play-state: paused;
-}
-
-@keyframes adsMarquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-.promo-slide-card {
-  width: 248px;
-  border-radius: 16px;
-  padding: 12px 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 94px;
-  border: 1px solid rgba(22, 143, 143, 0.16);
-  background: linear-gradient(135deg, #f2f9fa 0%, #e5f4f6 100%);
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(22, 143, 143, 0.04);
-  direction: rtl;
-}
-
-.trust-strip-container {
-  background: linear-gradient(135deg, #f2f9fa 0%, #ffffff 100%);
-  border: 1px solid #e1eff1;
-  border-radius: 18px;
-  padding: 14px 10px;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  box-shadow: 0 4px 14px rgba(22, 143, 143, 0.04);
-}
-
-@media (min-width: 768px) {
-  .trust-strip-container {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-
-.beauty-banner-wrap {
-  border-radius: 18px;
-  overflow: hidden;
-  background: linear-gradient(135deg, #d3eff2 0%, #f4fafb 50%, #fbecf3 100%);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 24px 28px;
-  border: 1px solid #e0eff1;
-  box-shadow: 0 6px 18px rgba(85, 35, 63, 0.06);
-  position: relative;
-  
-  
 /* ==========================================================================
    ALSHAMI STORE - EXACT MOBILE LAYOUT DESIGN
    ========================================================================== */
@@ -1476,6 +1398,7 @@ button {
   display: flex;
   flex-direction: column;
   position: relative;
+  min-width: 0;
   box-shadow: 0 4px 10px rgba(0,0,0,0.025);
   transition: transform 0.2s, box-shadow 0.2s;
 }
@@ -1487,7 +1410,7 @@ button {
 
 .best-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 8px;
 }
