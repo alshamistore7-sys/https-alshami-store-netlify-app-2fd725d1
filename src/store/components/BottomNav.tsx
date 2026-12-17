@@ -1,17 +1,17 @@
-import { Home, ShoppingCart, Heart, Layers, Tag } from "lucide-react";
+import { Home, Layers, ShoppingCart, Truck, User } from "lucide-react";
 import { useShop } from "@/store/context/ShopContext";
 import { Link } from "./Link";
 
 const items = [
   { to: "/", label: "الرئيسية", icon: Home },
+  { to: "/category/all", label: "المنتجات", icon: Layers },
   { to: "/cart", label: "السلة", icon: ShoppingCart },
-  { to: "/favorites", label: "المفضلة", icon: Heart },
-  { to: "/category/all", label: "الأقسام", icon: Layers },
-  { to: "/offers", label: "العروض", icon: Tag },
+  { to: "/track", label: "تتبع طلبي", icon: Truck },
+  { to: "/account", label: "حسابي", icon: User },
 ];
 
 export function BottomNav({ activeRoute }: { activeRoute: string }) {
-  const { cartCount, favorites } = useShop();
+  const { cartCount } = useShop();
 
   const isActive = (to: string) => {
     if (to === "/") return activeRoute === "/";
@@ -33,7 +33,6 @@ export function BottomNav({ activeRoute }: { activeRoute: string }) {
       {items.map(({ to, label, icon: Icon }) => {
         const active = isActive(to);
         const isCart = to === "/cart";
-        const isFav = to === "/favorites";
 
         return (
           <Link
@@ -50,14 +49,10 @@ export function BottomNav({ activeRoute }: { activeRoute: string }) {
                 className={`transition-transform duration-200 ${active ? "scale-110" : ""}`}
               />
               {/* عداد السلة */}
-              {isCart && (
-                <span className="nav-badge absolute -top-1.5 -left-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#4a4a4a] px-1 text-[9px] font-bold text-white">
+              {isCart && cartCount > 0 && (
+                <span className="nav-badge absolute -top-1.5 -left-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#157a7d] px-1 text-[9px] font-bold text-white shadow-sm">
                   {cartCount}
                 </span>
-              )}
-              {/* مؤشر المفضلة إن وجدت */}
-              {isFav && favorites.length > 0 && (
-                <span className="absolute -top-1 -left-1.5 h-2 w-2 rounded-full bg-[#6e2246]" />
               )}
             </span>
             <span className="leading-tight">{label}</span>
