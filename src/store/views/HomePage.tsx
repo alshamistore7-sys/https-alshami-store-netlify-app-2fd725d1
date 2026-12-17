@@ -1,6 +1,22 @@
 import { useRef, useState, useEffect } from "react";
 import type { MouseEvent } from "react";
-import { ArrowLeft, Sparkles, Award, Gem } from "lucide-react";
+import {
+  ArrowLeft,
+  Sparkles,
+  Award,
+  Gem,
+  ChevronRight,
+  ChevronLeft,
+  Gift,
+  Truck,
+  ShieldCheck,
+  Headphones,
+  Crown,
+  Star,
+  Flame,
+  Tag,
+  BadgePercent,
+} from "lucide-react";
 import { Link } from "@/store/components/Link";
 import { ProductCard } from "@/store/components/ProductCard";
 import { HorizontalSlider, CircleCategories } from "@/store/components/HorizontalSlider";
@@ -13,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { heroBannersQuery, defaultHeroSettings } from "@/store/lib/hero-banner";
 
+/* ================= 1. شريط الماركات الأفقي مع ميزة السحب ================= */
 function BrandsSlider({ brands }: { brands: ReturnType<typeof useShop>["catalog"]["brands"] }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
@@ -118,6 +135,142 @@ function BrandsSlider({ brands }: { brands: ReturnType<typeof useShop>["catalog"
   );
 }
 
+/* ================= 2. شريط العروض والإعلانات المتحرك بسلاسة (Ads Marquee) ================= */
+function AdsMarquee() {
+  const ads = [
+    {
+      title: "خصومات حصرية لفترة محدودة",
+      subtitle: "وفّر أكثر مع باقات العطور المختارة",
+      icon: Gift,
+      link: "/offers",
+      btnText: "تصفح العروض",
+      theme: "maroon-theme",
+    },
+    {
+      title: "توصيل سريع وآمن لجميع المناطق",
+      subtitle: "شحن موثوق وتغليف محكم يحمي طلبك",
+      icon: Truck,
+      link: "/category/all",
+      btnText: "تسوّق الآن",
+      theme: "",
+    },
+    {
+      title: "منتجات أصلية 100% ومضمونة",
+      subtitle: "عطور وتجميل من مصادرها الرسمية المعتمدة",
+      icon: ShieldCheck,
+      link: "/category/all",
+      btnText: "اكتشف الجودة",
+      theme: "dark-teal",
+    },
+    {
+      title: "تغليف هدايا فاخر مخصص",
+      subtitle: "أضف لمسة راقية لمناسباتك المميزة",
+      icon: Gem,
+      link: "/category/all",
+      btnText: "اختر هديتك",
+      theme: "maroon-theme",
+    },
+  ];
+
+  return (
+    <div className="ads-marquee-viewport my-4" aria-label="شريط العروض والخدمات">
+      <div className="ads-marquee-track flex gap-4">
+        {[...ads, ...ads].map((ad, idx) => {
+          const Icon = ad.icon;
+          return (
+            <div key={idx} className="promo-slide-card shrink-0">
+              <div className="p-info flex flex-col gap-1">
+                <h4 className="text-xs font-bold text-ink-900">{ad.title}</h4>
+                <p className="text-[11px] text-ink-700/80">{ad.subtitle}</p>
+                <Link
+                  to={ad.link}
+                  className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-brand-600 px-3 py-1 text-[10px] font-bold text-white transition-opacity hover:opacity-90"
+                >
+                  {ad.btnText} <ChevronLeft size={12} />
+                </Link>
+              </div>
+              <div className="p-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+                <Icon size={22} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ================= 3. شريط الثقة والضمانات (Trust Strip) ================= */
+function TrustStrip() {
+  const items = [
+    { icon: Gift, title: "عروض وخصومات", desc: "أسعار تنافسية ومميزة" },
+    { icon: Award, title: "منتج أصلي 100%", desc: "ضمان الجودة والأصالة" },
+    { icon: ShieldCheck, title: "دفع آمن ومتعدد", desc: "طرق دفع مرنة وموثوقة" },
+    { icon: Headphones, title: "دعم فني متواصل", desc: "خدمة عملاء على مدار الساعة" },
+  ];
+
+  return (
+    <section className="container-shop py-6">
+      <div className="trust-strip-container">
+        {items.map((item, idx) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={idx}
+              className="flex flex-col items-center gap-2 p-3 text-center sm:flex-row sm:text-right"
+            >
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+                <Icon size={22} />
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-ink-900 sm:text-sm">{item.title}</h4>
+                <p className="text-[11px] text-ink-700/70">{item.desc}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/* ================= 4. البانر الجمالي الترويجي (Beauty Banner) ================= */
+function BeautyBanner() {
+  return (
+    <section className="container-shop py-4">
+      <div className="beauty-banner-wrap">
+        <div className="relative z-10 max-w-md">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-brand-700 backdrop-blur-sm">
+            <Sparkles size={13} /> عناية متكاملة
+          </span>
+          <h3 className="mt-3 text-2xl font-extrabold text-[#55233F] sm:text-3xl">
+            جمالك .. اهتمامنا
+          </h3>
+          <p className="mt-1.5 text-xs text-ink-700 sm:text-sm">
+            أرقى العطور العالمية ومستحضرات التجميل والعناية الأصلية المختارة بعناية لتبرز ألقكِ
+            وحضوركِ في كل مناسبة.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <Link
+              to="/category/all"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#55233F] px-5 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#431b32] hover:shadow-md"
+            >
+              تسوّقي المنتجات <ArrowLeft size={14} />
+            </Link>
+            <Link
+              to="/offers"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-white/80 px-4 py-2 text-xs font-bold text-ink-900 backdrop-blur-sm transition-colors hover:bg-white"
+            >
+              <BadgePercent size={14} className="text-brand-600" /> عروض العناية
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ================= 5. المكون الرئيسي للصفحة الرئيسية ================= */
 export function HomePage({
   onCategoryClick,
 }: {
@@ -141,7 +294,10 @@ export function HomePage({
       return;
     }
 
-    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       return;
     }
 
@@ -167,10 +323,21 @@ export function HomePage({
   const desktopMinHeight = heroSettings.desktopHeight || 390;
   const mobileMinHeight = heroSettings.mobileHeight || 290;
 
+  const nextBanner = () => {
+    if (activeBanners.length <= 1) return;
+    setCurrentIndex((prev) => (prev + 1) % activeBanners.length);
+  };
+
+  const prevBanner = () => {
+    if (activeBanners.length <= 1) return;
+    setCurrentIndex((prev) => (prev - 1 + activeBanners.length) % activeBanners.length);
+  };
+
   return (
     <div>
+      {/* 1. السلايدر الإعلاني الكبير (Hero Banner) */}
       <section
-        className="store-hero"
+        className="store-hero relative"
         style={
           {
             "--hero-desktop-min-height": `${desktopMinHeight}px`,
@@ -191,12 +358,49 @@ export function HomePage({
             fetchPriority="high"
             style={{
               objectPosition:
-                typeof window !== "undefined" && window.innerWidth <= 640 && currentBanner.mobilePosition
+                typeof window !== "undefined" &&
+                window.innerWidth <= 640 &&
+                currentBanner.mobilePosition
                   ? currentBanner.mobilePosition
                   : currentBanner.desktopPosition || "center 55%",
             }}
           />
         </picture>
+
+        {activeBanners.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={prevBanner}
+              aria-label="الشريحة السابقة"
+              className="absolute right-3 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition-all hover:bg-black/60 sm:h-10 sm:w-10"
+            >
+              <ChevronRight size={20} />
+            </button>
+            <button
+              type="button"
+              onClick={nextBanner}
+              aria-label="الشريحة التالية"
+              className="absolute left-3 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition-all hover:bg-black/60 sm:h-10 sm:w-10"
+            >
+              <ChevronLeft size={20} />
+            </button>
+
+            <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-1.5">
+              {activeBanners.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setCurrentIndex(idx)}
+                  aria-label={`الانتقال للشريحة ${idx + 1}`}
+                  className={`h-2 rounded-full transition-all ${
+                    idx === currentIndex ? "w-6 bg-brand-500" : "w-2 bg-white/70"
+                  }`}
+                />
+              ))}
+            </div>
+          </>
+        )}
 
         <div className="container-shop">
           <div className="hero-copy">
@@ -237,8 +441,8 @@ export function HomePage({
         </div>
       </section>
 
-      {/* أقسام المتجر الرئيسية - مستقلة عن الماركات */}
-      <section className="container-shop py-12">
+      {/* 2. أقسام المتجر الرئيسية */}
+      <section className="container-shop py-10">
         <SectionTitle
           kicker="تسوّق حسب القسم"
           title="أقسام المتجر"
@@ -250,6 +454,24 @@ export function HomePage({
         />
       </section>
 
+      {/* 3. شريط العروض والإعلانات الترويجي المتحرك */}
+      <div className="container-shop">
+        <AdsMarquee />
+      </div>
+
+      {/* 4. أقسام الماركات */}
+      {catalog.brands.length > 0 && (
+        <section className="container-shop py-8">
+          <SectionTitle
+            kicker="علامات مختارة"
+            title="أقسام الماركات"
+          />
+
+          <BrandsSlider brands={catalog.brands} />
+        </section>
+      )}
+
+      {/* 5. الأكثر مبيعاً */}
       <section className="container-shop py-8">
         <SectionTitle
           kicker="اختيار العملاء"
@@ -263,20 +485,10 @@ export function HomePage({
         </HorizontalSlider>
       </section>
 
+      {/* البانرات الوسطى للواجهة إن وُجدت */}
       <StoreBanners placement="home" />
 
-      {/* الماركات - شريط أفقي مستقل */}
-      {catalog.brands.length > 0 && (
-        <section className="container-shop py-8">
-          <SectionTitle
-            kicker="علامات مختارة"
-            title="الماركات"
-          />
-
-          <BrandsSlider brands={catalog.brands} />
-        </section>
-      )}
-
+      {/* 6. أحدث المنتجات */}
       <section className="container-shop py-8">
         <SectionTitle
           kicker="وصل حديثاً"
@@ -290,6 +502,24 @@ export function HomePage({
         </HorizontalSlider>
       </section>
 
+      {/* 7. العروض والتخفيضات */}
+      <section className="container-shop py-8">
+        <SectionTitle
+          kicker="وفّر أكثر"
+          title="العروض والتخفيضات"
+        />
+
+        <HorizontalSlider>
+          {offers.slice(0, 12).map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </HorizontalSlider>
+      </section>
+
+      {/* 8. شريط الثقة والضمانات */}
+      <TrustStrip />
+
+      {/* 9. المنتجات المميزة */}
       <section className="container-shop py-8">
         <SectionTitle
           kicker="مختارات ذهبية"
@@ -303,26 +533,18 @@ export function HomePage({
         </HorizontalSlider>
       </section>
 
-      <section className="container-shop py-8 pb-16">
-        <SectionTitle
-          kicker="وفّر أكثر"
-          title="العروض والخصومات"
-        />
+      {/* 10. بانر الجمال الترويجي */}
+      <BeautyBanner />
 
-        <HorizontalSlider>
-          {offers.slice(0, 12).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </HorizontalSlider>
-      </section>
-
-      <div className="container-shop">
+      {/* 11. تقييمات العملاء */}
+      <div className="container-shop pb-12">
         <StoreReviews />
       </div>
     </div>
   );
 }
 
+/* ================= 6. عنوان الأقسام مع الخط الزخرفي ================= */
 export function SectionTitle({
   kicker,
   title,
@@ -331,12 +553,12 @@ export function SectionTitle({
   title: string;
 }) {
   return (
-    <div className="mb-2 flex flex-col items-center gap-2 text-center">
-      <span className="text-sm font-bold uppercase tracking-widest text-brand-600">
+    <div className="mb-4 flex flex-col items-center gap-1.5 text-center">
+      <span className="text-xs font-bold uppercase tracking-widest text-brand-600 sm:text-sm">
         {kicker}
       </span>
 
-      <h2 className="text-3xl font-bold sm:text-4xl">
+      <h2 className="text-2xl font-extrabold text-ink-900 sm:text-3xl lg:text-4xl">
         {title}
       </h2>
 
