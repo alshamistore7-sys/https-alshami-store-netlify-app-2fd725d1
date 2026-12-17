@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef, type FormEvent } from "react";
-import { Link as RouterLink, useRouterState } from "@tanstack/react-router";
-import { Search, Heart, Menu, Phone, ShoppingCart, User, Coins, Check, X } from "lucide-react";
+import { Search, Menu, ShoppingCart, User, X } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useShop } from "@/store/context/ShopContext";
 import { searchProducts, type ProductFilters } from "@/store/lib/product-search";
 import { Link } from "./Link";
@@ -13,7 +11,6 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
     favorites,
     user,
     signOut,
-    profile,
     currency,
     setCurrency,
     currencies,
@@ -53,9 +50,9 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
   return (
     <header className="top-area sticky top-0 z-50 w-full border-b border-[#e2eff1] bg-gradient-to-b from-[#d4f0f3] via-[#eff9fa] to-white px-3.5 pt-3 pb-2 shadow-sm">
       <div className="mx-auto max-w-[480px]">
-        {/* الصف العلوي: القائمة يميناً، الشعار في المنتصف، والحساب والسلة يساراً */}
+        {/* الصف العلوي */}
         <div className="header-row flex items-center justify-between gap-2 pb-2">
-          {/* زر القائمة الجانبية (يمين في RTL) */}
+          {/* زر القائمة يميناً */}
           <div className="header-side flex w-20 items-center justify-start">
             <button
               type="button"
@@ -67,9 +64,9 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
             </button>
           </div>
 
-          {/* شعار المتجر في المنتصف مطابق للقطة الشاشة */}
+          {/* شعار المتجر في المنتصف */}
           <div className="center-brand flex flex-1 flex-col items-center justify-center text-center">
-            <RouterLink to="/" className="inline-flex flex-col items-center">
+            <Link to="/" className="inline-flex flex-col items-center">
               <svg
                 className="brand-logo h-10 w-12"
                 viewBox="0 0 120 95"
@@ -101,20 +98,20 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
                 779771624
                 <span className="h-[1px] w-5 bg-[#9bd1d5]" />
               </span>
-            </RouterLink>
+            </Link>
           </div>
 
-          {/* الحساب والسلة (يسار في RTL) */}
+          {/* الحساب والسلة يساراً */}
           <div className="header-side left flex w-20 items-center justify-end gap-2">
-            <RouterLink
+            <Link
               to="/account"
               aria-label="حسابي"
               className="hdr-icon flex h-9 w-9 items-center justify-center rounded-full text-[#222222] transition-colors hover:bg-black/5 active:scale-95"
             >
               <User size={20} />
-            </RouterLink>
+            </Link>
 
-            <RouterLink
+            <Link
               to="/cart"
               aria-label="السلة"
               className="hdr-icon relative flex h-9 w-9 items-center justify-center rounded-full text-[#222222] transition-colors hover:bg-black/5 active:scale-95"
@@ -123,11 +120,11 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
               <span className="cart-badge absolute -top-1 -left-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#4a4a4a] px-1 text-[10px] font-bold text-white">
                 {cartCount}
               </span>
-            </RouterLink>
+            </Link>
           </div>
         </div>
 
-        {/* الصف الثاني: شريط البحث مع دعم الإكمال التلقائي الفوري */}
+        {/* شريط البحث */}
         <div ref={searchRef} className="relative mt-1">
           <form
             onSubmit={handleSearchSubmit}
@@ -165,11 +162,10 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
             )}
           </form>
 
-          {/* قائمة نتائج البحث السريع المنسدلة */}
           {resultsOpen && liveResults.length > 0 && (
             <div className="absolute top-full right-0 left-0 z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border border-[#e2eff1] bg-white p-2 shadow-lg">
               {liveResults.map((product) => (
-                <RouterLink
+                <Link
                   key={product.id}
                   to={`/product/${product.id}`}
                   onClick={() => setResultsOpen(false)}
@@ -184,7 +180,7 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
                     <p className="truncate text-xs font-bold text-[#1b2224]">{product.name}</p>
                     <p className="text-[11px] font-extrabold text-[#157a7d]">{product.price} ر.س</p>
                   </div>
-                </RouterLink>
+                </Link>
               ))}
               <button
                 type="button"
@@ -198,7 +194,7 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
         </div>
       </div>
 
-      {/* القائمة الجانبية (Sheet) لضمان عدم فقدان أي روابط أو ميزات */}
+      {/* القائمة الجانبية */}
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="right" className="w-[300px] bg-white p-0 text-right">
           <SheetHeader className="border-b border-[#e2eff1] bg-gradient-to-b from-[#d4f0f3] to-[#eff9fa] p-4 text-right">
@@ -211,48 +207,48 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
           </SheetHeader>
 
           <div className="flex flex-col gap-1 p-4">
-            <RouterLink
+            <Link
               to="/"
               onClick={() => setMenuOpen(false)}
               className="rounded-lg px-3 py-2 text-xs font-bold text-[#222222] transition-colors hover:bg-[#f2f9fa] hover:text-[#157a7d]"
             >
               الرئيسية
-            </RouterLink>
-            <RouterLink
+            </Link>
+            <Link
               to="/category/all"
               onClick={() => setMenuOpen(false)}
               className="rounded-lg px-3 py-2 text-xs font-bold text-[#222222] transition-colors hover:bg-[#f2f9fa] hover:text-[#157a7d]"
             >
               جميع المنتجات والأقسام
-            </RouterLink>
-            <RouterLink
+            </Link>
+            <Link
               to="/offers"
               onClick={() => setMenuOpen(false)}
               className="rounded-lg px-3 py-2 text-xs font-bold text-[#222222] transition-colors hover:bg-[#f2f9fa] hover:text-[#157a7d]"
             >
               العروض والتخفيضات
-            </RouterLink>
-            <RouterLink
+            </Link>
+            <Link
               to="/favorites"
               onClick={() => setMenuOpen(false)}
               className="rounded-lg px-3 py-2 text-xs font-bold text-[#222222] transition-colors hover:bg-[#f2f9fa] hover:text-[#157a7d]"
             >
               المفضلة ({favorites.length})
-            </RouterLink>
-            <RouterLink
+            </Link>
+            <Link
               to="/cart"
               onClick={() => setMenuOpen(false)}
               className="rounded-lg px-3 py-2 text-xs font-bold text-[#222222] transition-colors hover:bg-[#f2f9fa] hover:text-[#157a7d]"
             >
               سلة المشتريات ({cartCount})
-            </RouterLink>
-            <RouterLink
+            </Link>
+            <Link
               to="/track"
               onClick={() => setMenuOpen(false)}
               className="rounded-lg px-3 py-2 text-xs font-bold text-[#222222] transition-colors hover:bg-[#f2f9fa] hover:text-[#157a7d]"
             >
               تتبع طلبي
-            </RouterLink>
+            </Link>
 
             <hr className="my-2 border-[#e6eaec]" />
 
@@ -260,7 +256,7 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
             <div className="px-3 py-2">
               <span className="block mb-2 text-xs font-bold text-[#7b8a8e]">العملة:</span>
               <div className="flex gap-2">
-                {currencies.map((c) => (
+                {currencies.items.map((c) => (
                   <button
                     key={c.code}
                     type="button"
@@ -281,13 +277,13 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
 
             {user ? (
               <>
-                <RouterLink
+                <Link
                   to="/account"
                   onClick={() => setMenuOpen(false)}
                   className="rounded-lg px-3 py-2 text-xs font-bold text-[#157a7d] hover:bg-[#f2f9fa]"
                 >
                   لوحة حسابي
-                </RouterLink>
+                </Link>
                 <button
                   type="button"
                   onClick={() => {
@@ -300,13 +296,13 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
                 </button>
               </>
             ) : (
-              <RouterLink
+              <Link
                 to="/login"
                 onClick={() => setMenuOpen(false)}
                 className="rounded-lg bg-[#157a7d] px-3 py-2 text-center text-xs font-bold text-white shadow-sm hover:bg-[#0f5e61]"
               >
                 تسجيل الدخول
-              </RouterLink>
+              </Link>
             )}
           </div>
         </SheetContent>
