@@ -1,4 +1,4 @@
-import { Home, ShoppingBag, Tag, User, Package } from "lucide-react";
+import { Home, ShoppingBag, Truck, User, Package } from "lucide-react";
 import { useShop } from "@/store/context/ShopContext";
 import { Link } from "./Link";
 
@@ -6,7 +6,7 @@ const items = [
   { to: "/", label: "الرئيسية", icon: Home },
   { to: "/category/all", label: "المنتجات", icon: Package },
   { to: "/cart", label: "السلة", icon: ShoppingBag },
-  { to: "/offers", label: "العروض", icon: Tag },
+  { to: "/track", label: "تتبع طلبي", icon: Truck },
   { to: "/account", label: "حسابي", icon: User },
 ];
 
