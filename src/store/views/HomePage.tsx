@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import {
   Heart,
   ShoppingCart,
@@ -16,7 +16,7 @@ import {
   Award,
 } from "lucide-react";
 import { Link } from "@/store/components/Link";
-import { useShop } from "@/store/context/ShopContext";
+import { useShop, formatPrice } from "@/store/context/ShopContext";
 import { useQuery } from "@tanstack/react-query";
 import { heroBannersQuery, defaultHeroSettings } from "@/store/lib/hero-banner";
 import type { CategoryId, Product } from "@/store/types";
@@ -25,7 +25,7 @@ import { StoreReviews } from "@/store/components/StoreReviews";
 
 /* ================= بطاقة المنتج المدمجة للشبكة (3 أعمدة) ================= */
 function CompactProductCard({ product }: { product: Product }) {
-  const { addToCart, toggleFavorite, isFavorite, formatPrice, showToast } = useShop();
+  const { addToCart, toggleFavorite, isFavorite, showToast } = useShop();
   const [added, setAdded] = useState(false);
   const isFav = isFavorite(product.id);
 
@@ -45,7 +45,6 @@ function CompactProductCard({ product }: { product: Product }) {
 
   return (
     <div className="p-card group relative flex flex-col justify-between rounded-2xl border border-[#e8eff1] bg-white p-2 shadow-[0_4px_10px_rgba(0,0,0,0.025)] transition-all hover:-translate-y-0.5 hover:border-[#157a7d]/40 hover:shadow-md">
-      {/* الجزء العلوي: المفضلة والخصم والصورة */}
       <div className="p-top relative flex flex-col items-center">
         <button
           type="button"
@@ -78,7 +77,6 @@ function CompactProductCard({ product }: { product: Product }) {
         </Link>
       </div>
 
-      {/* بيانات المنتج: العنوان والأسعار */}
       <div className="flex flex-1 flex-col justify-end">
         <Link to={`/product/${product.id}`} className="block">
           <h4 className="p-title line-clamp-2 min-h-[32px] text-center text-[11px] font-bold text-[#1f282a] transition-colors group-hover:text-[#157a7d]">
@@ -97,7 +95,6 @@ function CompactProductCard({ product }: { product: Product }) {
           )}
         </div>
 
-        {/* زر الإضافة للسلة */}
         <button
           type="button"
           onClick={handleAdd}
@@ -120,9 +117,9 @@ function CompactProductCard({ product }: { product: Product }) {
   );
 }
 
-/* ================= بطاقة المنتج الأفقية للسلايدرات ================= */
+/* ================= بطاقة المنتج الأفقية ================= */
 function HorizontalProductCard({ product }: { product: Product }) {
-  const { addToCart, toggleFavorite, isFavorite, formatPrice, showToast } = useShop();
+  const { addToCart, toggleFavorite, isFavorite, showToast } = useShop();
   const [added, setAdded] = useState(false);
   const isFav = isFavorite(product.id);
 
@@ -207,7 +204,7 @@ function HorizontalProductCard({ product }: { product: Product }) {
 /* ================= 1. سلايدر الهيرو الرئيسي ================= */
 function HeroSlider() {
   const { data: heroSettings = defaultHeroSettings } = useQuery(heroBannersQuery);
-  const activeBanners = heroSettings.banners.filter((b) => b.active);
+  const activeBanners = heroSettings.banners.filter((b) => b.isActive);
 
   const fallbackSlides = [
     {
@@ -229,10 +226,10 @@ function HeroSlider() {
   const slides = activeBanners.length > 0
     ? activeBanners.map((b) => ({
         title: b.title || "عناية فاخرة",
-        subtitle: b.subtitle || "جمالك يستحق الأفضل",
-        btnText: b.buttonText || "اكتشف المزيد",
-        link: b.link || "/category/all",
-        image: b.desktopImage || b.mobileImage || heroImage,
+        subtitle: "جمالك يستحق الأفضل",
+        btnText: "اكتشف المزيد",
+        link: "/category/all",
+        image: b.desktopImageUrl || b.mobileImageUrl || heroImage,
       }))
     : fallbackSlides;
 
@@ -255,7 +252,6 @@ function HeroSlider() {
             idx === current ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
           }`}
         >
-          {/* النص والزر */}
           <div className="hero-text z-10 w-[56%] text-center">
             <h2 className="mb-0.5 text-lg font-extrabold text-[#111111]">{s.title}</h2>
             <h3 className="mb-2.5 text-sm font-extrabold text-[#0f5e61]">{s.subtitle}</h3>
@@ -267,7 +263,6 @@ function HeroSlider() {
             </Link>
           </div>
 
-          {/* الصورة */}
           <div className="hero-img flex h-full w-[44%] items-center justify-center">
             <img
               src={s.image}
@@ -278,7 +273,6 @@ function HeroSlider() {
         </div>
       ))}
 
-      {/* أزرار التنقل */}
       {slides.length > 1 && (
         <>
           <button
@@ -298,7 +292,6 @@ function HeroSlider() {
             <ChevronLeft size={14} />
           </button>
 
-          {/* مؤشرات النقاط */}
           <div className="slider-dots absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
             {slides.map((_, i) => (
               <button
@@ -317,7 +310,7 @@ function HeroSlider() {
   );
 }
 
-/* ================= 3. شريط العروض والإعلانات الترويجي المتحرك فقط ================= */
+/* ================= 3. شريط العروض المتحرك ================= */
 function PromoAdsMarquee() {
   const cards = [
     {
@@ -389,7 +382,7 @@ function PromoAdsMarquee() {
   );
 }
 
-/* ================= 8. شريط الثقة الرباعي ================= */
+/* ================= 8. شريط الثقة ================= */
 function TrustStrip() {
   const items = [
     { title: "عروض وخصومات", desc: "مميزة وحصرية", icon: Gift },
@@ -441,7 +434,7 @@ function BeautyBanner() {
   );
 }
 
-/* ================= الصفحة الرئيسية الكاملة ================= */
+/* ================= الصفحة الرئيسية ================= */
 export function HomePage({
   onCategoryClick,
 }: {
@@ -458,10 +451,9 @@ export function HomePage({
 
   return (
     <div className="main-content mx-auto w-full max-w-[480px] bg-white px-3.5 pt-2.5 pb-20 sm:max-w-xl md:max-w-3xl lg:max-w-5xl">
-      {/* 1. سلايدر الهيرو الرئيسي */}
       <HeroSlider />
 
-      {/* 2. أقسام المتجر (تمرير أفقي ثابت) */}
+      {/* أقسام المتجر */}
       <div className="sec-header mt-2 mb-2 flex items-center justify-between">
         <h3 className="sec-title flex items-center gap-1.5 text-sm font-extrabold text-[#111111] sm:text-base">
           <Layers size={16} className="text-[#157a7d]" /> أقسام المتجر
@@ -500,10 +492,10 @@ export function HomePage({
           ))}
       </div>
 
-      {/* 3. شريط العروض والإعلانات الترويجي المتحرك فقط */}
+      {/* شريط الإعلانات المتحرك */}
       <PromoAdsMarquee />
 
-      {/* 4. أقسام الماركات (تمرير أفقي ثابت) */}
+      {/* أقسام الماركات */}
       {catalog.brands.length > 0 && (
         <>
           <div className="sec-header mt-3 mb-2 flex items-center justify-between">
@@ -542,7 +534,7 @@ export function HomePage({
         </>
       )}
 
-      {/* 5. الأكثر مبيعاً (شبكة 3 أعمدة مطابقة للقطة الشاشة) */}
+      {/* الأكثر مبيعاً */}
       <div className="sec-header mt-4 mb-2 flex items-center justify-between">
         <h3 className="sec-title flex items-center gap-1.5 text-sm font-extrabold text-[#111111] sm:text-base">
           <Star size={16} className="text-[#157a7d]" /> الأكثر مبيعاً
@@ -561,7 +553,7 @@ export function HomePage({
         ))}
       </div>
 
-      {/* 6. منتجات جديدة (شريط أفقي) */}
+      {/* منتجات جديدة */}
       <div className="sec-header mt-4 mb-2 flex items-center justify-between">
         <h3 className="sec-title flex items-center gap-1.5 text-sm font-extrabold text-[#111111] sm:text-base">
           <Sparkles size={16} className="text-[#157a7d]" /> منتجات جديدة
@@ -580,7 +572,7 @@ export function HomePage({
         ))}
       </div>
 
-      {/* 7. منتجات العروض والتخفيضات (شريط أفقي) */}
+      {/* العروض والتخفيضات */}
       <div className="sec-header mt-4 mb-2 flex items-center justify-between">
         <h3 className="sec-title flex items-center gap-1.5 text-sm font-extrabold text-[#111111] sm:text-base">
           <Tag size={16} className="text-[#157a7d]" /> منتجات العروض والتخفيضات
@@ -599,10 +591,10 @@ export function HomePage({
         ))}
       </div>
 
-      {/* 8. شريط الثقة الرباعي */}
+      {/* شريط الثقة */}
       <TrustStrip />
 
-      {/* 9. منتجات مميزة أخرى */}
+      {/* منتجات مميزة */}
       {featured.length > 0 && (
         <>
           <div className="sec-header mt-4 mb-2 flex items-center justify-between">
@@ -618,13 +610,34 @@ export function HomePage({
         </>
       )}
 
-      {/* 10. بانر جمالك .. اهتمامنا */}
+      {/* بانر جمالك */}
       <BeautyBanner />
 
-      {/* 11. آراء وتقييمات العملاء */}
+      {/* تقييمات العملاء */}
       <div className="mt-4">
         <StoreReviews />
       </div>
+    </div>
+  );
+}
+
+/* ================= مكوّن عنوان الأقسام المطلوب لبقية الصفحات ================= */
+export function SectionTitle({
+  kicker,
+  title,
+}: {
+  kicker: string;
+  title: string;
+}) {
+  return (
+    <div className="mb-4 flex flex-col items-center gap-1.5 text-center">
+      <span className="text-xs font-bold uppercase tracking-widest text-[#157a7d] sm:text-sm">
+        {kicker}
+      </span>
+      <h2 className="text-2xl font-extrabold text-[#111111] sm:text-3xl">
+        {title}
+      </h2>
+      <span className="mt-1 h-1 w-16 rounded-full bg-gradient-to-l from-[#157a7d] to-[#6e2246]" />
     </div>
   );
 }
