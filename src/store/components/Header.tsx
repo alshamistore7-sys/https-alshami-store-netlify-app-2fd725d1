@@ -17,6 +17,7 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
     categories,
     products,
     catalog,
+    price,
   } = useShop();
 
   const [query, setQuery] = useState("");
@@ -184,7 +185,7 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
                   )}
                   <div className="flex-1 overflow-hidden">
                     <p className="truncate text-xs font-bold text-[#1b2224]">{product.name}</p>
-                    <p className="text-[11px] font-extrabold text-[#157a7d]">{product.price} ر.س</p>
+                    <p className="text-[11px] font-extrabold text-[#157a7d]">{price(product.price)}</p>
                   </div>
                 </Link>
               ))}
@@ -262,7 +263,7 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
             <div className="px-3 py-2">
               <span className="block mb-2 text-xs font-bold text-[#7b8a8e]">العملة:</span>
               <div className="flex gap-2">
-                {currencies.items.map((c) => (
+                {currencies.items.filter((c) => c.enabled).map((c) => (
                   <button
                     key={c.code}
                     type="button"

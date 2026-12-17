@@ -16,7 +16,7 @@ import {
   Award,
 } from "lucide-react";
 import { Link } from "@/store/components/Link";
-import { useShop, formatPrice } from "@/store/context/ShopContext";
+import { useShop } from "@/store/context/ShopContext";
 import { useQuery } from "@tanstack/react-query";
 import { heroBannersQuery, defaultHeroSettings } from "@/store/lib/hero-banner";
 import type { CategoryId, Product } from "@/store/types";
@@ -25,7 +25,7 @@ import { StoreReviews } from "@/store/components/StoreReviews";
 
 /* ================= بطاقة المنتج المدمجة للشبكة (3 أعمدة) ================= */
 function CompactProductCard({ product }: { product: Product }) {
-  const { addToCart, toggleFavorite, isFavorite, showToast } = useShop();
+  const { addToCart, toggleFavorite, isFavorite, showToast, price: formatPrice } = useShop();
   const [added, setAdded] = useState(false);
   const isFav = isFavorite(product.id);
 
@@ -125,7 +125,7 @@ function CompactProductCard({ product }: { product: Product }) {
 
 /* ================= بطاقة المنتج الأفقية ================= */
 function HorizontalProductCard({ product }: { product: Product }) {
-  const { addToCart, toggleFavorite, isFavorite, showToast } = useShop();
+  const { addToCart, toggleFavorite, isFavorite, showToast, price: formatPrice } = useShop();
   const [added, setAdded] = useState(false);
   const isFav = isFavorite(product.id);
 

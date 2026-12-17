@@ -1,3 +1,8 @@
+# Current request — storefront currency repair
+
+- [x] Connect all home card prices and live search to the selected display currency; show enabled currencies only.
+- [x] Verify default YER, home/search/product price agreement, switching currencies and saved choice after reload; 97 tests passed, build OK, no repricing or data writes.
+
 # Current request — administration runtime repair
 
 - [x] Correct AdminShell input names, existing access loading, edit context and saved order field references.
