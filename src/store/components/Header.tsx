@@ -171,11 +171,17 @@ export function Header({ onSearch }: { onSearch: (query: string, filters?: Produ
                   onClick={() => setResultsOpen(false)}
                   className="flex items-center gap-2.5 rounded-lg p-2 text-right transition-colors hover:bg-[#f2f9fa]"
                 >
-                  <img
-                    src={product.image}
-                    alt={product.name}
-                    className="h-10 w-10 shrink-0 rounded-md object-cover"
-                  />
+                  {product.image ? (
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                      className="h-10 w-10 shrink-0 rounded-md object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#f2f9fa] text-[#157a7d]">
+                      <Search size={16} />
+                    </span>
+                  )}
                   <div className="flex-1 overflow-hidden">
                     <p className="truncate text-xs font-bold text-[#1b2224]">{product.name}</p>
                     <p className="text-[11px] font-extrabold text-[#157a7d]">{product.price} ر.س</p>
