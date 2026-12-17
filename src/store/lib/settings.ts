@@ -100,8 +100,8 @@ export function normalizeSettings(settings: Record<string, unknown>) {
     settings["rates"] && typeof settings["rates"] === "object"
       ? (settings["rates"] as Record<string, number>)
       : {};
-  const fallback = {
-    defaultCode: typeof settings["currency"] === "string" ? settings["currency"] : "SAR",
+    const fallback = {
+    defaultCode: typeof settings["currency"] === "string" ? settings["currency"] : "YER",
     items: CURRENCIES.map((c) => ({
       ...c,
       rate: c.code === "SAR" ? 1 : (rates[c.code] ?? c.rate),
@@ -111,7 +111,7 @@ export function normalizeSettings(settings: Record<string, unknown>) {
   const currencies = currenciesSchema.safeParse(settings["currencies"] ?? fallback);
   return {
     profile: profile.success ? profile.data : defaultProfile,
-    currencies: currencies.success ? currencies.data : { ...fallback, defaultCode: "SAR" },
+    currencies: currencies.success ? currencies.data : { ...fallback, defaultCode: "YER" },
   };
 }
 export function displayBrand(brand: string, name: string) {
