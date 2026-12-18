@@ -61,3 +61,5 @@ use the editor.
 - Store catalog images as store-media bucket paths and display them via mediaSrc and the /media/$ redirect route; the bucket stays private and the storefront never depends on EHab's servers.
 
 - Pass AdminShell its typed items/groups/activeId/onSelect/onSignOut contract, retain role-based visible navigation, and render saved order_items fields; incompatible aliases crash administration.
+
+- Keep shopping advice in src/lib/advisor*.ts with server-only Gateway calls, bounded catalog embedding pages and verified live IDs, stock and budget; UI uses the existing purchase controls to preserve checkout authority.

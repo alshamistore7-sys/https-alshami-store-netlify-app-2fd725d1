@@ -87,14 +87,16 @@ export function AdminProductsSection() {
       stock: 10,
       inStock: true,
       isActive: true,
-      featured: false,
+      isFeatured: false,
       rating: 5,
       reviewsCount: 0,
-      tags: [],
+      notes: [],
+      description: "",
+      size: "",
       images: [],
       image: "",
       ingredients: "",
-      usageInstructions: "",
+      usage: "",
     });
 
   const save = async (e: React.FormEvent) => {
@@ -143,7 +145,7 @@ export function AdminProductsSection() {
     if (visibilityFilter === "hidden" && isItemActive) return false;
     if (visibilityFilter === "out-of-stock" && !isOut) return false;
 
-    if (categoryFilter !== "all" && p.category !== categoryFilter && p.subCategory !== categoryFilter) {
+    if (categoryFilter !== "all" && p.category !== categoryFilter && p.subcategoryId !== categoryFilter) {
       return false;
     }
 
@@ -349,8 +351,8 @@ export function AdminProductsSection() {
                       <textarea
                         rows={2}
                         className={adminInput}
-                        value={draft.usageInstructions ?? ""}
-                        onChange={(e) => setDraft({ ...draft, usageInstructions: e.target.value })}
+                        value={draft.usage ?? ""}
+                        onChange={(e) => setDraft({ ...draft, usage: e.target.value })}
                       />
                     </div>
                   </div>
@@ -388,7 +390,7 @@ export function AdminProductsSection() {
                         className={adminInput}
                         value={editorAmount(draft.price, rate)}
                         onChange={(e) =>
-                          setDraft({ ...draft, price: accountingAmount(parseFloat(e.target.value) || 0, rate) })
+                          setDraft({ ...draft, price: accountingAmount(e.target.value || "0", rate) })
                         }
                         required
                       />
@@ -401,12 +403,12 @@ export function AdminProductsSection() {
                         type="number"
                         step="0.01"
                         className={adminInput}
-                        value={draft.originalPrice ? editorAmount(draft.originalPrice, rate) : ""}
+                        value={draft.oldPrice ? editorAmount(draft.oldPrice, rate) : ""}
                         onChange={(e) =>
                           setDraft({
                             ...draft,
-                            originalPrice: e.target.value
-                              ? accountingAmount(parseFloat(e.target.value) || 0, rate)
+                            oldPrice: e.target.value
+                              ? accountingAmount(e.target.value || "0", rate)
                               : undefined,
                           })
                         }

@@ -4,6 +4,7 @@ import { useShop } from "@/store/context/ShopContext";
 import { categoryBranch } from "@/store/lib/catalog-rules";
 import { Link } from "@/store/components/Link";
 import { pageHead, profileFromMatches } from "@/store/metadata";
+import { ShoppingAdvisor } from "@/store/components/advisor/ShoppingAdvisor";
 import { ProductCard } from "@/store/components/ProductCard";
 import {
   Layers,
@@ -156,6 +157,7 @@ function CategoryPage() {
   return (
     <div className="min-h-screen bg-[#f8fbfc] py-4 pb-28 lg:py-8">
       <div className="container-shop">
+        <ShoppingAdvisor />
         {/* مسار التنقل الصغير */}
         <div className="mb-3 flex items-center gap-1.5 text-[11px] font-bold text-[#7b8a8e]">
           <Link to="/" className="hover:text-[#157a7d]">

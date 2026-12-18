@@ -21,6 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import { heroBannersQuery, defaultHeroSettings } from "@/store/lib/hero-banner";
 import type { CategoryId, Product } from "@/store/types";
 import { heroImage } from "@/store/data/images";
+import { ShoppingAdvisor } from "@/store/components/advisor/ShoppingAdvisor";
 import { StoreReviews } from "@/store/components/StoreReviews";
 
 /* ================= بطاقة المنتج المدمجة للشبكة (3 أعمدة) ================= */
@@ -464,6 +465,7 @@ export function HomePage({
   return (
     <div className="main-content mx-auto w-full max-w-[480px] bg-white px-3.5 pt-2.5 pb-20 sm:max-w-xl md:max-w-3xl lg:max-w-5xl">
       <HeroSlider />
+      <ShoppingAdvisor />
 
       {/* أقسام المتجر */}
       <div className="sec-header mt-2 mb-2 flex items-center justify-between">

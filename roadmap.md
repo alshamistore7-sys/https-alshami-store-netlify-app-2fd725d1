@@ -1,3 +1,12 @@
+# Current request — AI shopping advisor (paused at user request)
+
+- [x] Stop further implementation and checks as requested by the user.
+- [ ] Resume only if the user explicitly requests it; integration and verification remain incomplete.
+
+- [ ] Add Arabic advisor window, home/listing entry and /advisor direct link.
+- [ ] Connect Gateway semantic recommendations to available public catalog and authoritative currency/budget checks without data writes.
+- [ ] Test budget, stock, fake IDs, failures and live mobile/desktop usage; do not publish.
+
 # Current request — storefront currency repair
 
 - [x] Connect all home card prices and live search to the selected display currency; show enabled currencies only.
