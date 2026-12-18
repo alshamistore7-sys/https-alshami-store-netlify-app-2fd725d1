@@ -261,14 +261,36 @@ const NAV = [
 type NavId = (typeof NAV)[number]["id"];
 
 const NAV_GROUPS: AdminNavGroup<NavId>[] = [
-  { label: "الرئيسية", icon: LayoutDashboard, ids: ["dashboard"] },
-  { label: "الكتالوج والمنتجات", icon: Package, ids: ["products", "inventory", "bulk-pricing", "categories", "brands", "options"] },
-  { label: "المبيعات والتوصيل", icon: ShoppingCart, ids: ["orders", "delivery", "payments"] },
-  { label: "العروض والتسويق", icon: Ticket, ids: ["coupons", "banners", "marketing", "whatsapp"] },
-  { label: "التقييمات", icon: Star, ids: ["reviews"] },
-  { label: "الفريق والأمان", icon: Users, ids: ["team", "audit"] },
-  { label: "المالية والتقارير", icon: BarChart3, ids: ["reports", "currencies"] },
-  { label: "المظهر والإعدادات", icon: Settings, ids: ["hero-banner", "appearance", "settings", "backup"] },
+  {
+    label: "الرئيسية والمبيعات",
+    icon: BarChart3,
+    ids: ["dashboard", "orders", "reports"],
+  },
+  {
+    label: "الكتالوج والمخزون",
+    icon: Package,
+    ids: ["products", "inventory", "bulk-pricing", "categories", "brands", "options"],
+  },
+  {
+    label: "التسويق والإعلانات",
+    icon: TrendingUp,
+    ids: ["coupons", "banners", "marketing", "whatsapp", "reviews"],
+  },
+  {
+    label: "الإعدادات والنظام",
+    icon: Settings,
+    ids: [
+      "delivery",
+      "payments",
+      "currencies",
+      "team",
+      "audit",
+      "hero-banner",
+      "appearance",
+      "settings",
+      "backup",
+    ],
+  },
 ];
 
 const TAB_SECTIONS: Record<NavId, string> = {
