@@ -168,13 +168,14 @@ export function AdminProductsSection() {
         subtitle={`إجمالي المنتجات المسجلة في المتجر: ${totalCount} منتج`}
         actions={
           <Button
-            onClick={create}
-            disabled={!canEdit}
-            className="gap-2 bg-[#157a7d] text-white hover:bg-[#0f5e61]"
-          >
-            <Plus className="h-4 w-4" />
-            إضافة منتج جديد
-          </Button>
+  onClick={create}
+  disabled={!canEdit}
+  aria-label="منتج جديد"
+  className="gap-2 bg-[#157a7d] text-white hover:bg-[#0f5e61]"
+>
+  <Plus className="h-4 w-4" />
+  إضافة منتج جديد
+</Button>
         }
       />
 
@@ -471,14 +472,15 @@ export function AdminProductsSection() {
                 <Button variant="outline" type="button" onClick={() => setDraft(null)} className="rounded-xl">
                   إلغاء
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={busy || !canEdit}
-                  className="gap-2 rounded-xl bg-[#157a7d] text-white hover:bg-[#0f5e61]"
-                >
-                  <Save className="h-4 w-4" />
-                  <span>حفظ التعديلات</span>
-                </Button>
+     <Button
+  type="submit"
+  disabled={busy || !canEdit}
+  aria-label="حفظ المنتج"
+  className="gap-2 rounded-xl bg-[#157a7d] text-white hover:bg-[#0f5e61]"
+>
+  <Save className="h-4 w-4" />
+  <span>حفظ التعديلات</span>
+</Button>
               </div>
             </form>
           </div>
@@ -562,26 +564,28 @@ export function AdminProductsSection() {
                 </Button>
 
                 <div className="flex items-center gap-1">
+                <Button
+  variant="ghost"
+  size="icon"
+  className="rounded-xl"
+  onClick={() => open(p)}
+  disabled={!canEdit}
+  title="تعديل المنتج"
+  aria-label={`تعديل ${p.name}`}
+>
+  <Pencil className="h-4 w-4" />
+</Button>
                   <Button
-                    variant="ghost"
-                    size="icon"
-                    className="rounded-xl"
-                    onClick={() => open(p)}
-                    disabled={!canEdit}
-                    title="تعديل المنتج"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="rounded-xl text-destructive hover:bg-destructive/10"
-                    onClick={() => remove(p.id)}
-                    disabled={!canEdit}
-                    title="إخفاء المنتج"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+  variant="ghost"
+  size="icon"
+  className="rounded-xl text-destructive hover:bg-destructive/10"
+  onClick={() => remove(p)}
+  disabled={!canEdit}
+  title="حذف المنتج"
+  aria-label={`حذف ${p.name}`}
+>
+  <Trash2 className="h-4 w-4" />
+</Button>
                 </div>
               </div>
             </div>
